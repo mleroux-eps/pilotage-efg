@@ -32,8 +32,6 @@ header.top::after{content:"";position:absolute;right:-60px;top:-80px;width:280px
 .brand h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.2px}
 .brand .sub{font-size:12.5px;opacity:.85}
 .top-right{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12.5px}
-.backup-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;cursor:pointer;color:#fff}
-.backup-chip.warn{background:#ffd9a8;color:#5a3300;border-color:#ffd9a8}
 nav.pills{display:flex;gap:6px;margin-top:16px;position:relative;z-index:1;flex-wrap:wrap}
 nav.pills button{border:0;background:rgba(255,255,255,.12);color:#fff;padding:9px 16px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:600;font-size:13.5px}
 nav.pills button:hover{background:rgba(255,255,255,.22)}
@@ -143,12 +141,11 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
     <div class="logo">EFG</div>
     <div>
       <h1>Pilotage égalité filles-garçons</h1>
-      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 29 décembre 2026</span></div>
+      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 29 décembre 2026 (b)</span></div>
     </div>
     <div class="top-right">
       <span id="whoami"></span>
       <label class="yearsel">Année <select id="yearSel"></select></label>
-      <button class="backup-chip" id="backupChip" title="Enregistrer une copie de toutes les données">Sauvegarder</button>
     </div>
   </div>
   <nav class="pills" id="nav"></nav>
@@ -846,11 +843,6 @@ function setYear(y) { state.annee = y; refreshChrome(); VIEWS[current](); }
 function refreshChrome() {
   const ys = $('#yearSel');
   if (ys) { ys.innerHTML = yearOptions(state.annee); ys.onchange = () => setYear(ys.value); }
-  const lb = db.meta.lastBackup, chip = $('#backupChip');
-  const days = lb ? Math.floor((Date.now() - new Date(lb)) / 86400000) : null;
-  chip.style.display = ME.role === 'Pilotage' ? '' : 'none';
-  chip.textContent = lb ? `Sauvegarde : ${days === 0 ? "aujourd'hui" : 'il y a ' + plural(days, 'jour')}` : 'Aucune sauvegarde — sauvegarder';
-  chip.classList.toggle('warn', !lb || days > 14);
   $('#whoami').textContent = ME.nom;
 }
 function etabLabel(e) { return `${e.nom}${e.commune ? ' — ' + e.commune : ''}`; }
@@ -2644,7 +2636,6 @@ $('#fileIn').onchange = async e => {
     try { fi._cb(JSON.parse(await files[0].text())); } catch (err) { uiAlert('Fichier illisible : ' + err.message); }
   } else handleImportFiles(files);
 };
-$('#backupChip').onclick = exportBackup;
 demarrer();
 </script>
 </body>
