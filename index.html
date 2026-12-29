@@ -141,7 +141,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
     <div class="logo">EFG</div>
     <div>
       <h1>Pilotage égalité filles-garçons</h1>
-      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 29 décembre 2026 (b)</span></div>
+      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 29 décembre 2026 (c)</span></div>
     </div>
     <div class="top-right">
       <span id="whoami"></span>
@@ -526,6 +526,20 @@ function suivreGrist() {
   setInterval(() => t(60000), 20000);
 }
 
+/* ---------- nouvelle version de l'application ----------
+   Le navigateur peut garder l'ancienne page plusieurs minutes : on compare avec la version en ligne et on recharge,
+   jamais pendant une saisie, et une seule fois par version. */
+const lireVersion = t => (t.match(/version Grist du [^<]+/) || [''])[0];
+async function verifierVersion() {
+  try {
+    if (occupe()) return;
+    const r = await fetch(location.href, {cache: 'reload'}); if (!r.ok) return;
+    const v = lireVersion(await r.text()), ici = lireVersion(document.querySelector('header .sub').innerHTML);
+    if (!v || v === ici || occupe() || sessionStorage.getItem('efg-version') === v) return;
+    sessionStorage.setItem('efg-version', v); location.reload();
+  } catch (e) { console.warn('Version :', e); }
+}
+
 /* ---------- qui est connecté ---------- */
 async function identifier() {
   const [acces, moi, regles] = await Promise.all([lire(T_ACCES), lire(T_MOI), reglesEnPlace()]);
@@ -644,7 +658,7 @@ async function demarrer() {
     if (!ME) return ecran(`<h2>Accès pas encore ouvert</h2><p>Votre adresse n'est pas dans la liste des personnes autorisées. Contactez la personne qui pilote l'application pour qu'elle vous ajoute, avec l'adresse que vous utilisez pour vous connecter à Grist.</p>`);
     if (PROPRIO) await creerTables(tables);
     adopter(await lireTout()); lastPull = Date.now();
-    if (!suivi) { suivi = true; suivreGrist(); }
+    if (!suivi) { suivi = true; suivreGrist(); verifierVersion(); setInterval(() => { if (!document.hidden) verifierVersion(); }, 300000); }
     if (estVide() && peutEcrire()) return ecranVide();
     ouvrir();
   } catch (e) {
