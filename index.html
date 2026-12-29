@@ -141,7 +141,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
     <div class="logo">EFG</div>
     <div>
       <h1>Pilotage égalité filles-garçons</h1>
-      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 29 décembre 2026 (c)</span></div>
+      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 29 décembre 2026 (d)</span></div>
     </div>
     <div class="top-right">
       <span id="whoami"></span>
@@ -842,7 +842,7 @@ const state = {
   labels: {sub: 'actuels', q: '', dep: '', type: '', niv: '', etat: '', camp: '', campA: '', renouv: ''},
   etabs: {q: '', dep: '', bassin: '', type: '', statut: '', sit: '', lab: '', sort: 'dep', dir: 1},
   people: {q: '', role: '', st: '', dep: '', tr: false, sort: 'nom', dir: 1},
-  comm: {deps: [], bassins: [], types: [], statuts: [], roles: ['corres_efg'], cible: 'refs-sinon-etab', inclureManuels: true, inclureExpires: false, q: '', excl: new Set(), lot: 0,
+  comm: {deps: [], bassins: [], types: [], statuts: [], roles: ['corres_efg'], cible: 'refs-sinon-etab', sans: {roles: null, manuels: true, expires: false}, inclureManuels: true, inclureExpires: false, q: '', excl: new Set(), lot: 0,
           public: 'etab', label: '', exclP: new Set(), tScope: 'vivier', doms: []}
 };
 function renderNav() {
@@ -1177,7 +1177,7 @@ function commRecipients(etabs) {
   for (const e of etabs) {
     if (c.excl.has(e.uai)) continue;
     const refs = [];
-    if (c.cible !== 'etab') {
+    if (c.cible !== 'etab' && c.cible !== 'sans') {
       c.roles.forEach(r => {
         const sum = e._roles[r]; if (!sum) return;
         sum.act.forEach(h => { const p = personOf(h); if (p.email) refs.push({e, nom: p.nom, prenom: p.prenom, email: p.email, qual: db.roles[r].label}); });
@@ -1186,7 +1186,7 @@ function commRecipients(etabs) {
       if (c.inclureManuels) e._manual.forEach(m => refs.push({e, nom: m.nom, prenom: m.prenom, email: m.email, qual: 'Contact complémentaire'}));
     }
     if (refs.length) out.push(...refs);
-    else if ((c.cible === 'etab' || c.cible === 'refs-sinon-etab') && e.mail) out.push({e, nom: '', prenom: '', email: e.mail, qual: "Adresse de l'établissement"});
+    else if ((c.cible === 'etab' || c.cible === 'sans' || c.cible === 'refs-sinon-etab') && e.mail) out.push({e, nom: '', prenom: '', email: e.mail, qual: "Adresse de l'établissement"});
   }
   return out;
 }
@@ -1198,10 +1198,16 @@ function labelFilterOk(e) {
   if (f === 'cand') { const camp = yearsWith('cands', c => [c.campagne]).filter(a => a <= state.annee).at(-1); return (IX.candsByUai[e.uai] || []).some(c => c.campagne === camp); }
   return e._label && e._label.niveau === +f.slice(1);
 }
+// Établissement sans personne connue, pour les rôles cochés (tous par défaut)
+const sansRoles = () => state.comm.sans.roles || Object.keys(db.roles);
+function sansReferent(e) {
+  const x = state.comm.sans;
+  return !sansRoles().some(r => { const sum = e._roles[r]; return sum && (sum.act.length || (x.expires && sum.old.length)); }) && !(x.manuels && e._manual.length);
+}
 function commSelection() {
   const c = state.comm, q = norm(c.q);
   return Object.values(db.etabs).filter(e => (!c.deps.length || c.deps.includes(e.dep)) && (!c.bassins.length || c.bassins.includes(e.bassin))
-    && (!c.types.length || c.types.includes(e.type)) && (!c.statuts.length || c.statuts.includes(e.statut)) && labelFilterOk(e)
+    && (!c.types.length || c.types.includes(e.type)) && (!c.statuts.length || c.statuts.includes(e.statut)) && labelFilterOk(e) && (c.cible !== 'sans' || sansReferent(e))
     && (!q || norm(e.nom + ' ' + e.commune + ' ' + e.uai).includes(q)))
     .sort((a, b) => cmp(a.dep + a.commune + a.nom, b.dep + b.commune + b.nom));
 }
@@ -1284,9 +1290,14 @@ VIEWS.comm = function () {
           <button data-v="refs" class="${c.cible === 'refs' ? 'on' : ''}">Référent·es</button>
           <button data-v="refs-sinon-etab" class="${c.cible === 'refs-sinon-etab' ? 'on' : ''}">Réf., sinon établ.</button>
           <button data-v="etab" class="${c.cible === 'etab' ? 'on' : ''}">Établissements</button>
+          <button data-v="sans" class="${c.cible === 'sans' ? 'on' : ''}">Établ. sans référent·e</button>
         </div>
-        <div class="small muted" style="margin-top:6px">${c.cible === 'etab' ? 'Adresse générique (ce.) de chaque établissement : chef·fe d’établissement.' : c.cible === 'refs' ? 'Seulement les personnes ; les établissements sans référent ne reçoivent rien.' : "Les référent·es ; à défaut, l'adresse de l'établissement."}</div>
-        <div style="${c.cible === 'etab' ? 'display:none' : ''}">
+        <div class="small muted" style="margin-top:6px">${c.cible === 'sans' ? "Adresse générique (ce.) des établissements où personne n'est connu, selon les cases ci-dessous." : c.cible === 'etab' ? 'Adresse générique (ce.) de chaque établissement : chef·fe d’établissement.' : c.cible === 'refs' ? 'Seulement les personnes ; les établissements sans référent ne reçoivent rien.' : "Les référent·es ; à défaut, l'adresse de l'établissement."}</div>
+        ${c.cible === 'sans' ? `<div><div class="section-t">Établissements qui n'ont ni…</div>
+          ${Object.entries(db.roles).map(([k, r]) => `<label class="ck"><input type="checkbox" data-srole="${k}" ${sansRoles().includes(k) ? 'checked' : ''}><span>${esc(r.label)} (habilitation active)</span></label>`).join('')}
+          <label class="ck"><input type="checkbox" id="sman" ${c.sans.manuels ? 'checked' : ''}><span>Contact complémentaire (liste 2025-2026, ajouts manuels)</span></label>
+          <label class="ck"><input type="checkbox" id="sexp" ${c.sans.expires ? 'checked' : ''}><span>Personne dont l'habilitation a expiré</span></label></div>` : ''}
+        <div style="${c.cible === 'etab' || c.cible === 'sans' ? 'display:none' : ''}">
           <div class="section-t">Rôles</div>
           ${Object.entries(db.roles).map(([k, r]) => `<label class="ck"><input type="checkbox" data-role="${k}" ${c.roles.includes(k) ? 'checked' : ''}><span>${esc(r.label)}</span></label>`).join('')}
           <label class="ck"><input type="checkbox" id="cman" ${c.inclureManuels ? 'checked' : ''}><span>Contacts complémentaires (liste 2025-2026, ajouts manuels)</span></label>
@@ -1329,6 +1340,8 @@ VIEWS.comm = function () {
   $$('#cpub button').forEach(b => b.onclick = () => { c.public = b.dataset.v; c.deps = []; c.exclP = new Set(); VIEWS.comm(); });
   $$('#cible button').forEach(b => b.onclick = () => { c.cible = b.dataset.v; VIEWS.comm(); });
   $$('[data-role]').forEach(i => i.onchange = () => { toggle(c.roles, i.dataset.role); draw(); });
+  $$('[data-srole]').forEach(i => i.onchange = () => { const L = sansRoles().slice(); toggle(L, i.dataset.srole); if (!L.length) { i.checked = true; toast('Gardez au moins un rôle coché.'); return; } c.sans.roles = L; draw(); });
+  if ($('#sman')) { $('#sman').onchange = e => { c.sans.manuels = e.target.checked; draw(); }; $('#sexp').onchange = e => { c.sans.expires = e.target.checked; draw(); }; }
   $('#cman').onchange = e => { c.inclureManuels = e.target.checked; draw(); };
   $('#cexp').onchange = e => { c.inclureExpires = e.target.checked; draw(); };
   $$('[data-dep]').forEach(b => b.onclick = () => { toggle(c.deps, b.dataset.dep); c.bassins = c.bassins.filter(x => bassinsOf(c.deps).includes(x)); VIEWS.comm(); });
