@@ -141,7 +141,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
     <div class="logo">EFG</div>
     <div>
       <h1>Pilotage égalité filles-garçons</h1>
-      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 29 décembre 2026 (d)</span></div>
+      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 1er janvier 2027</span></div>
     </div>
     <div class="top-right">
       <span id="whoami"></span>
@@ -796,10 +796,13 @@ function habStatus(h) {
 }
 const isActive = st => st === 'actif' || st === 'bientot';
 const STATUS = {
-  actif: ['Active', 'b-ok', 'd-ok'], bientot: ['Expire bientôt', 'b-warn', 'd-warn'],
-  expire: ['Expirée', 'b-bad', 'd-bad'], retire: ["Absente du dernier export", 'b-grey', 'd-grey'], manuel: ['Complément', 'b-info', 'd-info']
+  actif: ['Déclaré·e', 'b-ok', 'd-ok'], bientot: ['À renouveler bientôt', 'b-warn', 'd-warn'],
+  expire: ['Déclaration à renouveler', 'b-bad', 'd-bad'], retire: ["Absent·e du dernier export", 'b-grey', 'd-grey'], manuel: ['Complément', 'b-info', 'd-info']
 };
-const badge = st => `<span class="badge ${STATUS[st][1]}">${STATUS[st][0]}</span>`;
+// « déclaré » : le chef d'établissement a renseigné Rôles-Étab ; l'année est celle du dernier export importé pour ce rôle
+const anDecl = role => { const li = IX.latest && IX.latest[role]; return li && li.annee ? ' en ' + li.annee : ''; };
+const libSt = (st, role) => STATUS[st][0] + (st === 'actif' ? anDecl(role) : '');
+const badge = (st, role) => `<span class="badge ${STATUS[st][1]}">${esc(libSt(st, role))}</span>`;
 function buildIndex() {
   IX = {today: todayISO(), latest: {}, habsByUai: {}, habsByPerson: {}, manualByUai: {}};
   IX.alertLimit = addDays(IX.today, +db.meta.alertDays || 45);
@@ -894,22 +897,22 @@ VIEWS.dash = function () {
   $('#view').innerHTML = `
   <div class="grid kpis">
     ${kpi('vio', E.length, 'établissements du second degré suivis', 'etabs')}
-    ${kpi('ok', actifs + ` <span class="small muted">(${pct(actifs, E.length)} %)</span>`, 'avec un·e correspondant·e EFG habilité·e', 'people')}
+    ${kpi('ok', actifs + ` <span class="small muted">(${pct(actifs, E.length)} %)</span>`, `avec un·e correspondant·e EFG déclaré·e${anDecl(R)}`, 'people')}
     ${kpi('vio', labelled.length + ` <span class="small muted">(${pct(labelled.length, E.length)} %)</span>`, `labellisés · niv. 1 : ${labelled.filter(e => e._label.niveau === 1).length} · niv. 2 : ${labelled.filter(e => e._label.niveau === 2).length} · niv. 3 : ${labelled.filter(e => e._label.niveau === 3).length}`, 'labels')}
   </div>
   <div class="card" style="margin-top:18px">
     <h2>Vue par département</h2>
-    <p class="hint">Situation au ${fmtD(IX.today)}. Barre : vert = correspondant·e EFG actif·ve, orange = habilitation expirée. Cliquer une ligne ouvre les établissements du département.</p>
+    <p class="hint">Situation au ${fmtD(IX.today)}. Barre : vert = correspondant·e EFG déclaré·e${anDecl(R)} par l'établissement dans Rôles-Étab, orange = déclaration à renouveler. Cliquer une ligne ouvre les établissements du département.</p>
     <table><thead><tr><th class="nosort">Département</th><th class="nosort num">Établ.</th><th class="nosort">Référent·es établissement</th><th class="nosort num">Labellisés</th></tr></thead>
     <tbody>${byDep.map(x => `<tr class="click" data-dep="${esc(x.d)}"><td><b>${esc(x.d)}</b></td><td class="num">${x.n}</td>
-      <td><div class="row"><div class="bar" style="width:160px"><span style="width:${pct(x.a, x.n)}%;background:var(--ok)"></span><span style="width:${pct(x.x, x.n)}%;background:#f0b35a"></span></div><span class="small muted">${x.a} actifs · ${pct(x.a, x.n)} %</span></div></td>
+      <td><div class="row"><div class="bar" style="width:160px"><span style="width:${pct(x.a, x.n)}%;background:var(--ok)"></span><span style="width:${pct(x.x, x.n)}%;background:#f0b35a"></span></div><span class="small muted">${x.a} déclaré·e${x.a > 1 ? 's' : ''} · ${pct(x.a, x.n)} %</span></div></td>
       <td class="num">${x.lab} <span class="small muted">(${pct(x.lab, x.n)} %)</span></td></tr>`).join('')}</tbody></table>
   </div>
 `;
   $$('[data-go]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (el.dataset.tref) Object.assign(state.trainers, {sub: 'vivier', ref: el.dataset.tref}); go(el.dataset.go); });
   $$('tr[data-dep]').forEach(tr => tr.onclick = () => { Object.assign(state.etabs, {dep: tr.dataset.dep, bassin: ''}); go('etabs'); });
   const ms = $('#mailSoon');
-  if (ms) ms.onclick = () => openAddressModal('Habilitations qui expirent bientôt', soon.map(h => personOf(h).email).filter(Boolean));
+  if (ms) ms.onclick = () => openAddressModal('Déclarations à renouveler bientôt', soon.map(h => personOf(h).email).filter(Boolean));
 };
 
 
@@ -926,7 +929,7 @@ VIEWS.etabs = function () {
       <label class="f">Statut<select id="estat">${opt(['Public', 'Privé'], s.statut)}</select></label>
       <label class="f">Correspondant·e EFG<select id="esit">
         <option value="">Toutes situations</option>
-        ${[['actif', 'Habilité·e actif·ve'], ['expire', 'Expiré·e uniquement'], ['aucun', 'Aucun·e'], ['sans-actif', 'Pas d’habilité·e actif·ve'], ['compl', 'Avec contact complémentaire']].map(([v, l]) => `<option value="${v}" ${s.sit === v ? 'selected' : ''}>${l}</option>`).join('')}
+        ${[['actif', 'Déclaré·e' + anDecl('corres_efg')], ['expire', 'Déclaration à renouveler'], ['aucun', 'Aucun·e référent·e déclaré·e'], ['sans-actif', 'À renouveler ou aucun·e déclaré·e'], ['compl', 'Avec contact complémentaire']].map(([v, l]) => `<option value="${v}" ${s.sit === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select></label>
       <label class="f">Label<select id="elab"><option value="">Tous</option>${LABEL_FILTERS.map(([k, l]) => `<option value="${k}" ${s.lab === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="spacer"></div>
@@ -974,7 +977,7 @@ VIEWS.etabs = function () {
   $('#eexp').onclick = () => {
     const L = rows();
     const head = ['UAI', 'Établissement', 'Type', 'Statut', 'Commune', 'Département', 'Bassin', 'Mél établissement', 'Label (niveau)',
-      ...roles.flatMap(r => [db.roles[r].label + ' (actifs)', 'Mél ' + db.roles[r].label, db.roles[r].label + ' (expirés)']), 'Contacts complémentaires', 'Mél compléments', 'Note'];
+      ...roles.flatMap(r => [db.roles[r].label + ' (déclarés)', 'Mél ' + db.roles[r].label, db.roles[r].label + ' (déclaration à renouveler)']), 'Contacts complémentaires', 'Mél compléments', 'Note'];
     download(`etablissements_EFG_${IX.today}.csv`, toCSV([head, ...L.map(e => [e.uai, e.nom, e.type, e.statut, e.commune, e.dep, e.bassin, e.mail, e._label ? e._label.niveau : '',
       ...roles.flatMap(r => [e._roles[r].act.map(h => fullName(personOf(h))).join(', '), e._roles[r].act.map(h => personOf(h).email).join('; '), e._roles[r].old.map(h => fullName(personOf(h))).join(', ')]),
       e._manual.map(m => (m.prenom + ' ' + m.nom).trim()).join(', '), e._manual.map(m => m.email).join('; '), e.note])]), 'text/csv;charset=utf-8');
@@ -1013,11 +1016,11 @@ function openEtab(uai, after) {
         ${e.mail ? `<a class="btn" href="mailto:${esc(e.mail)}">Écrire à l'établissement</a>` : ''}
         ${allMails.length ? `<button class="btn" id="cpy">Copier les adresses</button>` : ''}
       </div>
-      <div class="section-t">Habilitations (exports du rectorat)</div>
+      <div class="section-t">Déclarations de l'établissement (exports Rôles-Étab)</div>
       ${hs.length ? `<table><thead><tr><th class="nosort">Rôle</th><th class="nosort">Personne</th><th class="nosort">Mél</th><th class="nosort">Début</th><th class="nosort">Fin</th><th class="nosort">État</th><th class="nosort">Années</th></tr></thead><tbody>
-        ${hs.map(h => { const p = personOf(h); return `<tr><td class="small">${esc(db.roles[h.role]?.court || h.role)}</td><td><a href="#" data-person="${esc(h.person)}">${esc(fullName(p))}</a>${trainerMark(IX.trainerOfPerson[h.person])}</td><td class="small">${esc(p.email)}</td><td class="small">${fmtD(h.debut)}</td><td class="small">${fmtD(h.fin)}</td><td>${badge(h._st)}</td><td class="small muted">${yearsSeen(h).join(', ')}</td></tr>`; }).join('')}
-      </tbody></table>` : '<div class="muted">Aucune habilitation dans les exports.</div>'}
-      <div class="section-t">Contacts complémentaires <span class="muted" style="text-transform:none;font-weight:500">(hors habilitation : listes de collègues, ajouts manuels…)</span></div>
+        ${hs.map(h => { const p = personOf(h); return `<tr><td class="small">${esc(db.roles[h.role]?.court || h.role)}</td><td><a href="#" data-person="${esc(h.person)}">${esc(fullName(p))}</a>${trainerMark(IX.trainerOfPerson[h.person])}</td><td class="small">${esc(p.email)}</td><td class="small">${fmtD(h.debut)}</td><td class="small">${fmtD(h.fin)}</td><td>${badge(h._st, h.role)}</td><td class="small muted">${yearsSeen(h).join(', ')}</td></tr>`; }).join('')}
+      </tbody></table>` : '<div class="muted">Aucun·e référent·e déclaré·e dans les exports.</div>'}
+      <div class="section-t">Contacts complémentaires <span class="muted" style="text-transform:none;font-weight:500">(hors Rôles-Étab : listes de collègues, ajouts manuels…)</span></div>
       <div id="mlist">${ms.length ? `<table><tbody>${ms.map(m => `<tr><td>${m.actif ? '' : '<span class="badge b-grey">inactif</span> '}<b>${esc((m.prenom + ' ' + (m.nom || '').toUpperCase()).trim() || '—')}</b>${m.fonction ? `<div class="small muted">${esc(m.fonction)}</div>` : ''}</td><td class="small">${esc(m.email)}</td><td class="small muted">${esc(m.source)}${m.note ? '<br>' + esc(m.note) : ''}</td><td style="text-align:right"><button class="btn small" data-medit="${m.id}">Modifier</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">Aucun.</div>'}</div>
       <div style="margin-top:8px"><button class="btn small" id="madd">+ Ajouter un contact</button></div>
       <div class="section-t">Labellisation ${e._label ? lvlBadge(e._label.niveau) : '<span class="badge b-grey">non labellisé</span>'}</div>
@@ -1062,7 +1065,7 @@ function editManual(id, uai, after) {
   modal(`
     <header><h3>${id ? 'Modifier' : 'Ajouter'} un contact complémentaire</h3><button class="x" data-close>×</button></header>
     <div class="body">
-      <p class="hint muted" style="margin-top:0">${esc(db.etabs[m.uai]?.nom || '')} — personne identifiée hors des exports d'habilitation.</p>
+      <p class="hint muted" style="margin-top:0">${esc(db.etabs[m.uai]?.nom || '')} — personne identifiée hors des exports Rôles-Étab.</p>
       <div class="form-grid">
         <label class="f">Prénom<input type="text" id="mp" value="${esc(m.prenom)}"></label>
         <label class="f">Nom<input type="text" id="mn" value="${esc(m.nom)}"></label>
@@ -1120,7 +1123,7 @@ VIEWS.people = function () {
       <button class="btn" id="pexp">Exporter (Excel)</button>
     </div>
     <div class="small muted" id="pcount" style="margin-bottom:8px"></div>
-    <div class="tbl-wrap"><table id="ptbl"><thead><tr><th data-k="nom">Nom</th><th data-k="prenom">Prénom</th><th data-k="email">Mél</th><th data-k="role">Rôle</th><th data-k="etab">Établissement(s)</th><th data-k="st">État</th><th data-k="fin">Fin d'habilitation</th></tr></thead><tbody></tbody></table></div>
+    <div class="tbl-wrap"><table id="ptbl"><thead><tr><th data-k="nom">Nom</th><th data-k="prenom">Prénom</th><th data-k="email">Mél</th><th data-k="role">Rôle</th><th data-k="etab">Établissement(s)</th><th data-k="st">État</th><th data-k="fin">Déclaration valable jusqu'au</th></tr></thead><tbody></tbody></table></div>
   </div>`;
   const rows = () => {
     const q = norm(s.q);
@@ -1135,7 +1138,7 @@ VIEWS.people = function () {
       <td><b>${esc((x.nom || '').toUpperCase())}</b>${trainerMark(x.kind === 'hab' ? IX.trainerOfPerson[x.key] : IX.trainerOfManual[x.key])}</td><td>${esc(x.prenom)}</td><td class="small">${esc(x.email)}</td>
       <td class="small">${x.role === '_manuel' ? 'Complément · <span class="muted">' + esc(x.source) + '</span>' : esc(db.roles[x.role]?.court || x.role)}</td>
       <td class="small">${x.etabs.map(e => esc(e.nom) + ' <span class="muted">(' + esc(e.commune) + ')</span>').join('<br>')}</td>
-      <td>${badge(x.st)}</td><td class="small">${fmtD(x.fin)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">Aucune personne ne correspond.</td></tr>';
+      <td>${badge(x.st, x.role)}</td><td class="small">${fmtD(x.fin)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">Aucune personne ne correspond.</td></tr>';
     $$('#ptbl tbody tr[data-key]').forEach(tr => tr.onclick = () => tr.dataset.kind === 'hab' ? openPerson(tr.dataset.key, draw)
       : editManual(tr.dataset.key, db.manual[tr.dataset.key].uai, draw));
   };
@@ -1145,8 +1148,8 @@ VIEWS.people = function () {
   $('#pdep').onchange = e => { s.dep = e.target.value; draw(); };
   $('#ptr').onchange = e => { s.tr = e.target.checked; draw(); };
   $$('#ptbl th[data-k]').forEach(th => th.onclick = () => { s.dir = s.sort === th.dataset.k ? -s.dir : 1; s.sort = th.dataset.k; draw(); });
-  $('#pexp').onclick = () => download(`personnes_EFG_${IX.today}.csv`, toCSV([['Nom', 'Prénom', 'Mél', 'Rôle', 'État', "Fin d'habilitation", 'UAI', 'Établissement', 'Commune', 'Département', 'Bassin'],
-    ...rows().flatMap(x => (x.etabs.length ? x.etabs : [{}]).map(e => [x.nom, x.prenom, x.email, x.role === '_manuel' ? 'Complément (' + x.source + ')' : db.roles[x.role]?.label, STATUS[x.st][0], fmtD(x.fin), e.uai, e.nom, e.commune, e.dep, e.bassin]))]), 'text/csv;charset=utf-8');
+  $('#pexp').onclick = () => download(`personnes_EFG_${IX.today}.csv`, toCSV([['Nom', 'Prénom', 'Mél', 'Rôle', 'État', "Déclaration valable jusqu'au", 'UAI', 'Établissement', 'Commune', 'Département', 'Bassin'],
+    ...rows().flatMap(x => (x.etabs.length ? x.etabs : [{}]).map(e => [x.nom, x.prenom, x.email, x.role === '_manuel' ? 'Complément (' + x.source + ')' : db.roles[x.role]?.label, libSt(x.st, x.role), fmtD(x.fin), e.uai, e.nom, e.commune, e.dep, e.bassin]))]), 'text/csv;charset=utf-8');
   draw();
 };
 function openPerson(key, after) {
@@ -1157,9 +1160,9 @@ function openPerson(key, after) {
     <div class="body">
       <div class="row" style="margin-bottom:12px"><a class="btn primary" href="mailto:${esc(p.email)}">Écrire</a><button class="btn" id="cp">Copier l'adresse</button>${IX.trainerOfPerson[key] ? `<button class="btn" id="gotr">Fiche formateur·rice</button>` : ''}</div>
       ${p.emails && p.emails.length > 1 ? `<div class="note" style="margin-bottom:10px">Adresses connues au fil des imports : ${p.emails.map(esc).join(', ')}</div>` : ''}
-      <div class="section-t">Historique des habilitations</div>
+      <div class="section-t">Historique des déclarations</div>
       <table><thead><tr><th class="nosort">Rôle</th><th class="nosort">Établissement</th><th class="nosort">Début</th><th class="nosort">Fin</th><th class="nosort">État</th><th class="nosort">Années</th></tr></thead><tbody>
-      ${hs.map(h => `<tr><td class="small">${esc(db.roles[h.role]?.court || h.role)}</td><td><a href="#" data-uai="${h.uai}">${esc(db.etabs[h.uai]?.nom || h.uai)}</a> <span class="small muted">${esc(db.etabs[h.uai]?.commune || '')}</span></td><td class="small">${fmtD(h.debut)}</td><td class="small">${fmtD(h.fin)}</td><td>${badge(h._st)}</td><td class="small muted">${yearsSeen(h).join(', ')}</td></tr>`).join('')}
+      ${hs.map(h => `<tr><td class="small">${esc(db.roles[h.role]?.court || h.role)}</td><td><a href="#" data-uai="${h.uai}">${esc(db.etabs[h.uai]?.nom || h.uai)}</a> <span class="small muted">${esc(db.etabs[h.uai]?.commune || '')}</span></td><td class="small">${fmtD(h.debut)}</td><td class="small">${fmtD(h.fin)}</td><td>${badge(h._st, h.role)}</td><td class="small muted">${yearsSeen(h).join(', ')}</td></tr>`).join('')}
       </tbody></table>
       <label class="f" style="margin-top:14px">Note (formation suivie, disponibilités…)<textarea id="pnote" rows="3">${esc(p.note || '')}</textarea></label>
     </div>
@@ -1181,7 +1184,7 @@ function commRecipients(etabs) {
       c.roles.forEach(r => {
         const sum = e._roles[r]; if (!sum) return;
         sum.act.forEach(h => { const p = personOf(h); if (p.email) refs.push({e, nom: p.nom, prenom: p.prenom, email: p.email, qual: db.roles[r].label}); });
-        if (c.inclureExpires) sum.old.forEach(h => { const p = personOf(h); if (p.email) refs.push({e, nom: p.nom, prenom: p.prenom, email: p.email, qual: db.roles[r].label + ' (habilitation expirée)'}); });
+        if (c.inclureExpires) sum.old.forEach(h => { const p = personOf(h); if (p.email) refs.push({e, nom: p.nom, prenom: p.prenom, email: p.email, qual: db.roles[r].label + ' (déclaration à renouveler)'}); });
       });
       if (c.inclureManuels) e._manual.forEach(m => refs.push({e, nom: m.nom, prenom: m.prenom, email: m.email, qual: 'Contact complémentaire'}));
     }
@@ -1294,14 +1297,14 @@ VIEWS.comm = function () {
         </div>
         <div class="small muted" style="margin-top:6px">${c.cible === 'sans' ? "Adresse générique (ce.) des établissements où personne n'est connu, selon les cases ci-dessous." : c.cible === 'etab' ? 'Adresse générique (ce.) de chaque établissement : chef·fe d’établissement.' : c.cible === 'refs' ? 'Seulement les personnes ; les établissements sans référent ne reçoivent rien.' : "Les référent·es ; à défaut, l'adresse de l'établissement."}</div>
         ${c.cible === 'sans' ? `<div><div class="section-t">Établissements qui n'ont ni…</div>
-          ${Object.entries(db.roles).map(([k, r]) => `<label class="ck"><input type="checkbox" data-srole="${k}" ${sansRoles().includes(k) ? 'checked' : ''}><span>${esc(r.label)} (habilitation active)</span></label>`).join('')}
+          ${Object.entries(db.roles).map(([k, r]) => `<label class="ck"><input type="checkbox" data-srole="${k}" ${sansRoles().includes(k) ? 'checked' : ''}><span>${esc(r.label)} (déclaré·e cette année)</span></label>`).join('')}
           <label class="ck"><input type="checkbox" id="sman" ${c.sans.manuels ? 'checked' : ''}><span>Contact complémentaire (liste 2025-2026, ajouts manuels)</span></label>
-          <label class="ck"><input type="checkbox" id="sexp" ${c.sans.expires ? 'checked' : ''}><span>Personne dont l'habilitation a expiré</span></label></div>` : ''}
+          <label class="ck"><input type="checkbox" id="sexp" ${c.sans.expires ? 'checked' : ''}><span>Personne dont la déclaration est à renouveler</span></label></div>` : ''}
         <div style="${c.cible === 'etab' || c.cible === 'sans' ? 'display:none' : ''}">
           <div class="section-t">Rôles</div>
           ${Object.entries(db.roles).map(([k, r]) => `<label class="ck"><input type="checkbox" data-role="${k}" ${c.roles.includes(k) ? 'checked' : ''}><span>${esc(r.label)}</span></label>`).join('')}
           <label class="ck"><input type="checkbox" id="cman" ${c.inclureManuels ? 'checked' : ''}><span>Contacts complémentaires (liste 2025-2026, ajouts manuels)</span></label>
-          <label class="ck"><input type="checkbox" id="cexp" ${c.inclureExpires ? 'checked' : ''}><span>Ajouter les personnes dont l'habilitation a expiré</span></label>
+          <label class="ck"><input type="checkbox" id="cexp" ${c.inclureExpires ? 'checked' : ''}><span>Ajouter les personnes dont la déclaration est à renouveler</span></label>
         </div>
       </div>
       <div class="card">
@@ -1387,13 +1390,13 @@ VIEWS._imports = function () {
   </div>
   <div class="card">
     <h2>Évolution d'une année sur l'autre</h2>
-    <p class="hint">Pour chaque année scolaire, d'après le dernier export importé de l'année : établissements couverts et personnes habilitées valides à la date de l'export.</p>
+    <p class="hint">Pour chaque année scolaire, d'après le dernier export importé de l'année : établissements couverts et personnes déclarées à la date de l'export.</p>
     ${evo.length ? `<table><thead><tr><th class="nosort">Année</th>${Object.values(db.roles).map(r => `<th class="nosort num">${esc(r.court || r.label)} · établ.</th><th class="nosort num">personnes</th>`).join('')}</tr></thead>
       <tbody>${evo.map(x => `<tr><td><b>${x.y}</b></td>${x.cols.map(c => c ? `<td class="num">${c.et}</td><td class="num">${c.pe}</td>` : '<td class="num muted">—</td><td class="num muted">—</td>').join('')}</tr>`).join('')}</tbody></table>` : '<div class="muted">Aucune donnée.</div>'}
   </div>
   <div class="card">
     <h2>Historique des imports</h2>
-    ${imps.length ? `<table><thead><tr><th class="nosort">Année</th><th class="nosort">Date de l'export</th><th class="nosort">Rôle</th><th class="nosort">Fichier</th><th class="nosort num">Lignes</th><th class="nosort num">Nouvelles</th><th class="nosort num">Disparues</th><th class="nosort num">Devenues expirées</th><th class="nosort"></th></tr></thead>
+    ${imps.length ? `<table><thead><tr><th class="nosort">Année</th><th class="nosort">Date de l'export</th><th class="nosort">Rôle</th><th class="nosort">Fichier</th><th class="nosort num">Lignes</th><th class="nosort num">Nouvelles</th><th class="nosort num">Disparues</th><th class="nosort num">À renouveler</th><th class="nosort"></th></tr></thead>
     <tbody>${imps.map(i => `<tr><td><b>${esc(i.annee)}</b></td><td>${fmtD(i.date)}</td><td class="small">${esc(db.roles[i.role]?.label || i.role)}</td><td class="small muted">${esc(i.fichier)}</td><td class="num">${i.lignes}</td><td class="num">${i.diff.premier ? '<span class="muted small">1er import</span>' : i.diff.ajouts.length}</td><td class="num">${i.diff.retraits.length}</td><td class="num">${i.diff.expirees.length}</td><td><button class="btn small" data-imp="${i.id}">Détail</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">Aucun import.</div>'}
   </div>`;
   const drop = $('#drop');
@@ -1418,10 +1421,10 @@ function habLine(D, id) {
 function diffHTML(D, i) {
   const sec = (t, ids, f) => ids.length ? `<div class="section-t">${t} (${ids.length})</div><div class="diff-list">${ids.map(x => `<div>${f(x)}</div>`).join('')}</div>` : '';
   return `<div class="small muted" style="margin-bottom:8px">${esc(D.roles[i.role]?.label || i.role)} · ${esc(i.annee)} · export du ${fmtD(i.date)} · ${i.lignes} lignes</div>
-    ${i.diff.premier ? '<div class="note">Premier import pour ce rôle : toutes les habilitations sont nouvelles.</div>' : ''}
-    ${i.diff.premier ? '' : sec('Nouvelles habilitations', i.diff.ajouts, x => habLine(D, x))}
-    ${sec('Habilitations disparues de l’export', i.diff.retraits, x => habLine(D, x))}
-    ${sec('Habilitations devenues expirées', i.diff.expirees, x => habLine(D, x))}
+    ${i.diff.premier ? '<div class="note">Premier import pour ce rôle : toutes les déclarations sont nouvelles.</div>' : ''}
+    ${i.diff.premier ? '' : sec('Nouvelles déclarations', i.diff.ajouts, x => habLine(D, x))}
+    ${sec('Déclarations disparues de l’export', i.diff.retraits, x => habLine(D, x))}
+    ${sec('Déclarations à renouveler', i.diff.expirees, x => habLine(D, x))}
     ${sec('Établissements ajoutés (inconnus jusqu’ici)', i.diff.etabs, u => `${esc(D.etabs[u]?.nom || u)} <span class="muted">${u}</span>`)}`;
 }
 function showImportDetail(i) {
@@ -1536,21 +1539,21 @@ VIEWS._admin = function () {
     <div class="card">
       <h2>Réglages</h2>
       <div class="form-grid">
-        <label class="f">Alerte d'expiration (jours)<input type="number" id="ald" min="0" max="365" value="${esc(db.meta.alertDays)}"></label>
+        <label class="f">Prévenir avant la fin d'une déclaration (jours)<input type="number" id="ald" min="0" max="365" value="${esc(db.meta.alertDays)}"></label>
       </div>
       <div style="margin-top:10px"><button class="btn" id="setsave">Enregistrer les réglages</button></div>
     </div>
   </div>
   <div class="card">
     <h2>Contenu</h2>
-    <p class="hint">${n.e} établissements · ${n.p} personnes habilitées · ${n.h} habilitations · ${n.m} contacts complémentaires · ${n.i} imports · ${n.d} référent·es départementaux · ${n.t} formateur·rices · ${n.l} labels · ${n.c} candidatures · ${n.s} sessions de formation · ${size} Ko de données</p>
+    <p class="hint">${n.e} établissements · ${n.p} personnes déclarées · ${n.h} déclarations · ${n.m} contacts complémentaires · ${n.i} imports · ${n.d} référent·es départementaux · ${n.t} formateur·rices · ${n.l} labels · ${n.c} candidatures · ${n.s} sessions de formation · ${size} Ko de données</p>
     <div class="row"><button class="btn small" id="tpl">Modèle de fichier « contacts complémentaires »</button></div>
   </div>`;
   $('#bk').onclick = exportBackup;
   const pickJSON = choisirJSON;
   $('#mg').onclick = () => pickJSON(data => {
     const rep = mergeInto(db, data); save();
-    uiAlert(`Fusion terminée — ajouts ou mises à jour :\n${rep.etabs} établissements · ${rep.persons} personnes habilitées · ${rep.habs} habilitations · ${rep.manual} contacts complémentaires · ${rep.imports} imports\n${rep.depRefs} référent·es départementaux · ${rep.trainers} formateur·rices · ${rep.labels} labels · ${rep.cands} candidatures · ${rep.sessions} sessions`);
+    uiAlert(`Fusion terminée — ajouts ou mises à jour :\n${rep.etabs} établissements · ${rep.persons} personnes déclarées · ${rep.habs} déclarations · ${rep.manual} contacts complémentaires · ${rep.imports} imports\n${rep.depRefs} référent·es départementaux · ${rep.trainers} formateur·rices · ${rep.labels} labels · ${rep.cands} candidatures · ${rep.sessions} sessions`);
     VIEWS.admin();
   });
   $('#rs').onclick = () => pickJSON(async data => {
@@ -1603,7 +1606,7 @@ function indexModules() {
 /* Lien formateurs ↔ référents d'établissement : par mél, sinon par nom + prénom (y compris « Autre nom » noté dans la fiche). */
 const nameKey = (nom, prenom) => norm(nom).replace(/[^a-z]/g, '') + '|' + norm(prenom).replace(/[^a-z]/g, '').slice(0, 3);
 const REF_ST = {
-  actif: ['Référent·e habilité·e', 'b-ok'], expire: ['Habilitation expirée', 'b-warn'], manuel: ['Contact complémentaire', 'b-info'],
+  actif: ['Référent·e déclaré·e', 'b-ok'], expire: ['Déclaration à renouveler', 'b-warn'], manuel: ['Contact complémentaire', 'b-info'],
   autre: ['Référent·e dans un autre établissement', 'b-warn'], dep: ['Référent·e départemental·e', 'b-grey'], non: ['Pas référent·e', 'b-bad'], nc: ['Non concerné·e', 'b-grey']
 };
 function linkTrainers() {
@@ -1921,7 +1924,7 @@ VIEWS.trainers = function () {
         ${[
           [neoSansFond, 'néo-formateur·rices non inscrit·es aux Fondamentaux'],
           [sansEng, "actif·ves sans aucun engagement dans la répartition"],
-          [active.filter(t => ['non', 'expire', 'manuel'].includes(t._refSt)), "actif·ves sans habilitation active de référent·e EFG"],
+          [active.filter(t => ['non', 'expire', 'manuel'].includes(t._refSt)), "actif·ves, mais pas déclaré·es référent·es EFG cette année"],
           [active.filter(t => !t._mail), 'sans adresse électronique']
         ].map(([L, txt]) => L.length ? `<div class="todo"><b>${L.length}</b> ${txt} <details style="display:inline"><summary class="small" style="display:inline;cursor:pointer;color:var(--violet)">voir</summary><div class="small muted">${L.map(t => esc(t.prenom + ' ' + t.nom)).join(', ')}</div></details></div>` : '').join('') || '<div class="muted">Rien à signaler.</div>'}
         ${ses.filter(x => x.etat === 'En recherche').map(x => `<div class="todo">Session à pourvoir : <b>${esc(FT[x.type]?.court)}</b> ${esc(lieuTxt(x))} ${x.date ? '· ' + esc(x.date) : ''} <a href="#" data-ses="${x.id}">ouvrir</a></div>`).join('')}
@@ -1948,7 +1951,7 @@ VIEWS.trainers = function () {
         <label class="f">Statut<select id="tst"><option value="">Actif·ves</option><option value="*" ${s.st === '*' ? 'selected' : ''}>Tous</option>${FSTATUTS.map(x => `<option ${s.st === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
         <label class="f">Engagé·e sur<select id="ttype"><option value="">Tout type</option>${FTYPES_ENG.map(f => `<option value="${f.k}" ${s.type === f.k ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}</select></label>
         <label class="f">Formation de formateurs<select id="tpar"><option value="">—</option>${[['fond', 'Inscrit·e aux Fondamentaux'], ['appro', "Inscrit·e à l'Approfondissement"], ['neosans', 'Néo sans Fondamentaux']].map(([k, l]) => `<option value="${k}" ${s.par === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="f">Référent·e EFG<select id="tref"><option value="">Tous</option><option value="pb" ${s.ref === 'pb' ? 'selected' : ''}>Sans habilitation active</option>${Object.entries(REF_ST).map(([k, v]) => `<option value="${k}" ${s.ref === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+        <label class="f">Référent·e EFG<select id="tref"><option value="">Tous</option><option value="pb" ${s.ref === 'pb' ? 'selected' : ''}>Sans déclaration à jour</option>${Object.entries(REF_ST).map(([k, v]) => `<option value="${k}" ${s.ref === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
         <div class="spacer"></div>
         <button class="btn" id="ttypes">Types de formation…</button><button class="btn" id="texp">Exporter (Excel)</button><button class="btn" id="tmail">Copier les adresses</button><button class="btn primary" id="tadd">+ Ajouter</button>
       </div><div class="small muted" id="tcount" style="margin-bottom:8px"></div><div class="tbl-wrap"><table id="ttbl"></table></div></div>`;
@@ -2134,7 +2137,7 @@ function editTrainer(id, after, preset) {
   const S = id ? sessionsOf(id, y) : [];
   const refBox = id ? (() => { const h = o._hit; const where = h ? h.uais.map(u => db.etabs[u] ? `<a href="#" data-goetab="${u}">${esc(db.etabs[u].nom)}</a>` : u).join(', ') : '';
     return `<div class="${['actif', 'nc', 'dep'].includes(o._refSt) ? 'note' : 'warnbox'}" style="margin-top:12px">${refBadge(o)}
-      ${h ? (h.kind === 'hab' ? ` Habilitation de référent·e : ${where}. <a href="#" data-goperson="${esc(h.key)}">Voir la personne</a>` : ` Contact complémentaire de : ${where}.`) : o._concerne ? ' Aucune habilitation ni contact complémentaire trouvé à ce nom ou à cette adresse.' : ' Hors établissement (Canopé, rectorat…) ou hors vivier.'}
+      ${h ? (h.kind === 'hab' ? ` Déclaré·e référent·e : ${where}. <a href="#" data-goperson="${esc(h.key)}">Voir la personne</a>` : ` Contact complémentaire de : ${where}.`) : o._concerne ? ' Aucune déclaration ni contact complémentaire trouvé à ce nom ou à cette adresse.' : ' Hors établissement (Canopé, rectorat…) ou hors vivier.'}
       ${!h && o._concerne && o._uai ? `<div style="margin-top:8px"><button class="btn small" id="tasref">Ajouter comme contact complémentaire de ${esc(db.etabs[o._uai].nom)}</button></div>` : ''}</div>`; })() : '';
   modal(`<header><div><h3>${id ? esc(t.prenom + ' ' + t.nom) : t.potentiel ? 'Ajouter une personne repérée (formateur·rice potentiel·le)' : 'Ajouter une formatrice ou un formateur'}</h3>${id ? `<div class="small muted">${Object.entries(t.vivier).sort().map(([a, x]) => a + ' : ' + (x.statut || 'vivier')).join(' · ')}</div>` : ''}</div><button class="x" data-close>×</button></header>
     <div class="body">
@@ -2432,7 +2435,7 @@ VIEWS.params = function () {
   else if (s.sub === 'sauvegardes') VIEWS._admin();
   else paramsAcces();
   if (admin) {
-    $('#view').insertAdjacentHTML('afterbegin', subTabs('psub', [['comptes', 'Accès'], ['import', 'Import annuel des habilitations'], ['sauvegardes', 'Sauvegardes et réglages']], s.sub));
+    $('#view').insertAdjacentHTML('afterbegin', subTabs('psub', [['comptes', 'Accès'], ['import', 'Import annuel Rôles-Étab'], ['sauvegardes', 'Sauvegardes et réglages']], s.sub));
     $$('#psub button').forEach(b => b.onclick = () => { s.sub = b.dataset.v; VIEWS.params(); });
   }
 };
