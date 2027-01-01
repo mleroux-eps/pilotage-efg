@@ -47,7 +47,8 @@ table.cal td{text-align:center;font-size:12px;padding:5px}
 table.cal button{width:100%;border:0;border-radius:7px;padding:6px 4px;font-size:12px;font-weight:600;cursor:pointer}
 table.cal button:disabled{cursor:default}
 body.lecteur .ecriture{display:none!important}
-main{padding:22px 28px 60px;max-width:1500px;margin:0 auto}
+#version{text-align:center;font-size:12px;color:var(--muted);padding:0 28px 24px}
+main{padding:22px 28px 40px;max-width:1500px;margin:0 auto}
 /* ---------- éléments ---------- */
 .card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:18px}
 .card h2{margin:0 0 4px;font-size:16px}
@@ -152,7 +153,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
     <div class="logo">EFG</div>
     <div>
       <h1>Portail EFG</h1>
-      <div class="sub">Égalité filles-garçons · Académie de Nantes · pilotage, accompagnement et services · <span style="opacity:.7">version Grist du 1er janvier 2027 (b)</span></div>
+      <div class="sub">Égalité filles-garçons · Académie de Nantes · pilotage, accompagnement et services</div>
     </div>
     <div class="top-right">
       <span id="whoami"></span>
@@ -163,6 +164,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
 </header>
 <div id="sousnav" class="chips"></div>
 <main id="view"></main>
+<div id="version">version Grist du 1er janvier 2027 (c)</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" multiple accept=".xlsx,.csv,.txt,.json" hidden>
 
@@ -567,7 +569,7 @@ async function verifierVersion() {
   try {
     if (occupe()) return;
     const r = await fetch(location.href, {cache: 'reload'}); if (!r.ok) return;
-    const v = lireVersion(await r.text()), ici = lireVersion(document.querySelector('header .sub').innerHTML);
+    const v = lireVersion(await r.text()), ici = lireVersion(document.querySelector('#version').innerHTML);
     if (!v || v === ici || occupe() || sessionStorage.getItem('efg-version') === v) return;
     sessionStorage.setItem('efg-version', v); location.reload();
   } catch (e) { console.warn('Version :', e); }
