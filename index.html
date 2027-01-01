@@ -38,11 +38,23 @@ nav.pills button:hover{background:rgba(255,255,255,.22)}
 nav.pills button.on{background:var(--bg);color:var(--violet)}
 #sousnav{max-width:1500px;margin:0 auto;padding:16px 28px 0}
 #sousnav:empty{display:none}
-.tuiles{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-.tuile{background:#fff;border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:var(--radius);padding:14px 16px;cursor:pointer;text-align:left;box-shadow:var(--shadow)}
-.tuile:hover{border-color:var(--violet-2)}
-.tuile b{display:block;font-size:15px;color:var(--violet)}
-.tuile span{font-size:12.5px;color:var(--muted)}
+.familles{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;margin-top:18px;align-items:start}
+.fam{border-radius:16px;padding:18px;--c:#1d5fa8;--p:#eaf2fd;--i:#cfe2fb;background:var(--p)}
+.fam.vert{--c:#23704f;--p:#ecf6f1;--i:#cdeadd}
+.fam.ocre{--c:#8a5a00;--p:#fdf4e7;--i:#fbe3b3}
+.fam h2{margin:0;font-size:17px;color:var(--c)}
+.fam .pile{display:grid;gap:10px;margin-top:14px}
+.ico{flex:none;width:38px;height:38px;border-radius:50%;background:var(--i);color:var(--c);display:grid;place-items:center}
+.tuile{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border:1px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit}
+.tuile:hover,.tuile:focus-visible{border-color:var(--c)}
+.tuile b{display:block;font-size:14.5px}
+.tuile small{font-size:12.5px;color:var(--muted)}
+.liens{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
+.lien{background:#fff;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.lien-t{flex:1;text-decoration:none;color:inherit}
+.lien-t b{display:block}
+a.lien-t b{color:var(--c);text-decoration:underline;text-underline-offset:2px}
+.lien-t span{font-size:12.5px;color:var(--muted)}
 table.cal td{text-align:center;font-size:12px;padding:5px}
 table.cal button{width:100%;border:0;border-radius:7px;padding:6px 4px;font-size:12px;font-weight:600;cursor:pointer}
 table.cal button:disabled{cursor:default}
@@ -164,7 +176,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
 </header>
 <div id="sousnav" class="chips"></div>
 <main id="view"></main>
-<div id="version">version Grist du 1er janvier 2027 (c)</div>
+<div id="version">version Grist du 1er janvier 2027 (e)</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" multiple accept=".xlsx,.csv,.txt,.json" hidden>
 
@@ -362,7 +374,7 @@ let db = null;
 function emptyDb() {
   return {version: 1, meta: {created: nowStamp(), lastBackup: null, owner: '', alertDays: 45},
           roles: JSON.parse(JSON.stringify(DEFAULT_ROLES)), etabs: {}, persons: {}, habs: {}, manual: {}, imports: [],
-          depRefs: {}, dasen: {}, trainers: {}, labels: {}, cands: {}, sessions: {}, confs: {}, resas: {}, reperages: {}, actions: {}};
+          depRefs: {}, dasen: {}, trainers: {}, labels: {}, cands: {}, sessions: {}, confs: {}, resas: {}, reperages: {}, actions: {}, ressources: {}};
 }
 // Les champs calculés (préfixe « _ ») ne sont jamais enregistrés : ils sont recalculés à l'ouverture.
 const ser = o => JSON.stringify(o, (k, v) => k && k[0] === '_' ? undefined : v);
@@ -387,7 +399,8 @@ const TABLES = {
   confs: {table: 'Confirmations', cols: {uai: ['UAI', 'T'], dep: ['Departement', 'T'], annee: ['Annee', 'T'], reponse: ['Reponse', 'T'], nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], email: ['Mail', 'T'], fonction: ['Fonction', 'T'], message: ['Message', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
   resas: {table: 'Reservations', cols: {expo: ['Exposition', 'T'], uai: ['UAI', 'T'], debut: ['Debut', 'T'], fin: ['Fin', 'T'], etat: ['Etat', 'T'], contact: ['Contact', 'T'], email: ['Mail', 'T'], message: ['Message', 'T'], reponse: ['Reponse', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
   reperages: {table: 'Reperages', cols: {nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], email: ['Mail', 'T'], fonction: ['Fonction', 'T'], uai: ['UAI', 'T'], dep: ['Departement', 'T'], competences: ['Competences', 'J'], motif: ['Motif', 'T'], accord: ['Personne_prevenue', 'B'], etat: ['Etat', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
-  actions: {table: 'Actions', cols: {titre: ['Titre', 'T'], uai: ['UAI', 'T'], annee: ['Annee', 'T'], quand: ['Quand', 'T'], themes: ['Themes', 'J'], resume: ['Resume', 'T'], lien: ['Lien', 'T'], publication: ['Publication', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'}
+  actions: {table: 'Actions', cols: {titre: ['Titre', 'T'], uai: ['UAI', 'T'], annee: ['Annee', 'T'], quand: ['Quand', 'T'], themes: ['Themes', 'J'], resume: ['Resume', 'T'], lien: ['Lien', 'T'], publication: ['Publication', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
+  ressources: {table: 'Ressources', cols: {rubrique: ['Rubrique', 'T'], titre: ['Titre', 'T'], description: ['Description', 'T'], lien: ['Lien', 'T'], contact: ['Contact', 'T'], public: ['Public', 'T'], ordre: ['Ordre', 'N']}, key: 'id'}
 };
 const PARAMS = ['version', 'meta', 'roles', 'dasen', 'listes', 'ftypes'];
 const GTYPE = {T: 'Text', N: 'Numeric', B: 'Bool', J: 'Text'};
@@ -631,6 +644,7 @@ const REGLES = [
     [`${R_ETAB('newRec')} and ${R_PAR('newRec')} and newRec.Publication == "Proposée"`, '+C'],
     [`${R_ETAB()} and ${R_PAR()} and rec.Publication == "Proposée" and newRec.UAI == rec.UAI and newRec.Par == rec.Par and newRec.Publication == "Proposée"`, '+U'], RIEN]],
   CACHE('actions', 'Par,Autres', `${R_RES} and rec.Par != user.Profil.Email`, '-R'),
+  [T('ressources'), [...PLEIN, [`${R_RES} and rec.Public == "Tous"`, '+R'], [`${aProfil('Departement')} and rec.Public == "Departement"`, '+R'], RIEN]],
   [T_INDIC, [...PLEIN, [aProfil('Departement'), '+R'], RIEN]],
   [T_PARAM, [...PLEIN, [`${R_RES} and rec.Cle in ["version", "meta", "roles", "dasen", "listes", "ftypes"]`, '+R'], RIEN]],
   [T_ACCES, [[R_PIL, '+CRUD'], [R_MOI, '+R-CUD'], RIEN]],
@@ -702,6 +716,7 @@ async function creerTables(existantes) {
     const calc = calculsDe(t);
     if (!existantes.includes(t)) {
       actions.push(['AddTable', t, cols]); calc.forEach(c => tard.push(['AddColumn', t, c.id, c]));
+      if (t === TABLES.ressources.table) { const L = lignesRessources(); actions.push(['BulkAddRecord', t, L.map(() => null), Object.fromEntries(Object.keys(L[0]).map(k => [k, L.map(l => l[k])]))]); }
       if (t === T_INDIC) actions.push(['BulkAddRecord', T_INDIC, DEPS.map(() => null), {Departement: DEPS}]);
       continue;
     }
@@ -949,6 +964,7 @@ function yearsSeen(h) { return [...new Set(Object.keys(h.seen).map(id => (db.imp
    ce sont les règles d'accès de Grist, et non ce menu, qui protègent les données. */
 const POLES = [
   ['accueil', 'Accueil', ['dash']],
+  ['ressources', 'Ressources', ['ressources']],
   ['reseau', 'Réseau et territoires', ['monetab', 'etabs', 'people', 'deps', 'confirm']],
   ['formation', 'Formation', ['maform', 'trainers', 'reperage', 'offre']],
   ['label', 'Labellisation', ['labels', 'moncand']],
@@ -957,18 +973,19 @@ const POLES = [
   ['actions', 'Actions', ['actions']],
   ['params', 'Paramètres', ['params']]
 ];
-const MODULES = {dash: 'Accueil', monetab: 'Mon établissement', etabs: 'Établissements', people: 'Référents établissements', deps: 'Référents départementaux', confirm: 'Confirmation des référents',
+const MODULES = {dash: 'Accueil', ressources: 'Ressources', monetab: 'Mon établissement', etabs: 'Établissements', people: 'Référents établissements', deps: 'Référents départementaux', confirm: 'Confirmation des référents',
   maform: 'Ma fiche', trainers: 'Formateurs', reperage: 'Repérage', offre: 'Offre de formation', labels: 'Labels et candidatures', moncand: 'Ma candidature', expo: 'Réservation', comm: 'Communiquer', actions: 'Actions et partenariats', params: 'Paramètres'};
 const DROITS_MODULES = {
-  Departement: ['dash', 'etabs', 'people', 'deps', 'confirm', 'reperage', 'offre', 'labels', 'expo', 'comm', 'actions'],
-  Etablissement: ['dash', 'monetab', 'offre', 'moncand', 'expo', 'actions'],
-  Formateur: ['dash', 'maform', 'offre', 'actions'],
-  Inspecteur: ['dash', 'reperage', 'offre']
+  Departement: ['dash', 'ressources', 'etabs', 'people', 'deps', 'confirm', 'reperage', 'offre', 'labels', 'expo', 'comm', 'actions'],
+  Etablissement: ['dash', 'ressources', 'monetab', 'offre', 'moncand', 'expo', 'actions'],
+  Formateur: ['dash', 'ressources', 'maform', 'offre', 'actions'],
+  Inspecteur: ['dash', 'ressources', 'reperage', 'offre']
 };
 const modulesOuverts = () => academique() ? Object.keys(MODULES).filter(m => !['monetab', 'maform', 'moncand'].includes(m)) : [...new Set(['dash', ...ME.profils.flatMap(p => DROITS_MODULES[p])])];
 /* Lien direct : chaque page Grist porte l'adresse de l'application suivie de ?module=… */
 function moduleDemande() {
-  const m = new URLSearchParams(location.search).get('module') || 'dash', ok = modulesOuverts();
+  const u = new URLSearchParams(location.search), m = u.get('module') || 'dash', ok = modulesOuverts();
+  if (u.get('rubrique') && RUBRIQUES[u.get('rubrique')]) state.rub = u.get('rubrique');
   if (ok.includes(m)) return m;
   const pole = POLES.find(p => p[0] === m || p[2].includes(m));
   return (pole && pole[2].find(x => ok.includes(x))) || 'dash';
@@ -1735,7 +1752,7 @@ function ensureModules(D) {
   D.meta.deleted = D.meta.deleted || {};
   if (D.meta.deletedManual) { D.meta.deleted.manual = [...new Set([...(D.meta.deleted.manual || []), ...D.meta.deletedManual])]; delete D.meta.deletedManual; }
   D.sessions = D.sessions || {}; D.version = 2;
-  ['confs', 'resas', 'reperages', 'actions'].forEach(k => D[k] = D[k] || {});
+  ['confs', 'resas', 'reperages', 'actions', 'ressources'].forEach(k => D[k] = D[k] || {});
   ensureTypes(D); ensureV5(D);
 }
 function indexModules() {
@@ -2653,7 +2670,7 @@ function editAcces(a) {
   });
 }
 /* ---------- pages du document : une par module, chacune avec sa propre adresse à placer sur le site académique ---------- */
-const PAGES = [['dash', 'Accueil'], ['reseau', 'Réseau'], ['formation', 'Formation'], ['label', 'Labellisation'], ['expo', 'Expoquiz'], ['comm', 'Communication'], ['actions', 'Actions']];
+const PAGES = [['dash', 'Accueil'], ['ressources', 'Ressources'], ['reseau', 'Réseau'], ['formation', 'Formation'], ['label', 'Labellisation'], ['expo', 'Expoquiz'], ['comm', 'Communication'], ['actions', 'Actions']];
 const pagesHTML = () => `<div class="card"><h2>Pages du portail</h2><p class="hint">Crée dans ce document une page par module. Chaque page a son adresse : c'est elle qu'il faut mettre derrière un bouton du site académique, par exemple « Réserver l'Expoquiz ».</p><button class="btn" id="pgC">Créer les pages manquantes</button></div>`;
 function lierPages() {
   const b = $('#pgC'); if (!b) return;
@@ -2869,15 +2886,127 @@ const depPilote = () => academique() ? '' : aLeProfil('Departement') ? ME.dep : 
 const titreModule = (t, d, droite = '') => `<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0;font-size:19px">${t}</h2><div class="muted small">${d}</div></div><div class="spacer"></div>${droite}</div>`;
 const champ = (l, html) => `<label class="f">${l}${html}</label>`;
 
-/* ---------- accueil ---------- */
-const TUILES = {
-  monetab: ['Mon établissement', 'Référent·e, label, formations, actions'], etabs: ['Réseau et territoires', 'Établissements et personnes'], confirm: ['Confirmer les référents', 'Qui a répondu, qui relancer'],
-  maform: ['Ma fiche', 'Mes coordonnées et mes sessions'], trainers: ['Formateurs', 'Vivier, vœux, sessions'], reperage: ['Repérer un formateur', 'Proposer une personne pour le vivier'],
-  offre: ['Offre de formation', 'Les formations de l’année'], labels: ['Labellisation', 'Candidatures et renouvellements'], moncand: ['Candidater au label', 'Mon dossier et son avancement'],
-  expo: ['Expoquiz', 'Disponibilités et réservations'], comm: ['Communication', 'Écrire au bon public'], actions: ['Actions et partenariats', 'Partager une initiative']
+/* ---------- ressources : les rubriques du diaporama, en trois familles ----------
+   Les liens vivent dans la table « Ressources » de Grist : l'équipe académique les modifie sans toucher au code.
+   Seuls des liens publics sont proposés au départ ; les liens de partage s'ajoutent depuis le portail. */
+const ICONES = {
+  livre: '<path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>', reseau: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M11 7.3 6.2 15.8M13 7.3l4.8 8.5"/>',
+  lieu: '<path d="M3 21h18M5 21V10M9.7 21V10M14.3 21V10M19 21V10M3 10h18L12 3z"/>', gens: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M16.5 14c2.700 0 4.500 2 4.500 5"/>',
+  label: '<circle cx="12" cy="9" r="5.500"/><path d="M9.700 9l1.600 1.700 3-3.200M8.500 13.500 7 21l5-2.500L17 21l-1.500-7.500"/>', main: '<path d="M2 8l4-2 6 2 6-2 4 2v7l-3 1-6 4-4-1-4-4H2zM12 8l-3 4c1.500 1.300 3 .8 4-.6l6 4.600"/>',
+  expo: '<path d="M4 4h16v11H4zM12 15v3M8 21l4-3 4 3M10.400 8.200a1.700 1.700 0 1 1 2.400 1.600c-.6.3-.8.6-.8 1.200M12 12.800v.1"/>', chapeau: '<path d="M2 9l10-5 10 5-10 5zM6 11.500V16c2 2 10 2 12 0v-4.500M22 9v6"/>',
+  date: '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/>', journal: '<path d="M4 4h13v16H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-3 1.700M7 8h7M7 12h7M7 16h4"/>', lettre: '<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',
+  nuage: '<path d="M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 9.500 4.800 4.800 0 0 1 17.500 19z"/>', visio: '<path d="M3 6h12v12H3zM15 10l6-3v10l-6-3z"/>', oeil: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>', idee: '<path d="M9 18h6M10 21h4M8 15a6 6 0 1 1 8 0l-.6 1H8.600z"/>'
 };
-const tuilesHTML = () => `<div class="grid tuiles" style="margin-top:18px">${modulesOuverts().filter(m => TUILES[m]).map(m => `<button class="tuile" data-tuile="${m}"><b>${TUILES[m][0]}</b><span>${TUILES[m][1]}</span></button>`).join('')}</div>`;
-const lierTuiles = () => $$('[data-tuile]').forEach(b => b.onclick = () => go(b.dataset.tuile));
+const icone = k => `<span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${ICONES[k] || ICONES.livre}</svg></span>`;
+const FAMILLES = {bleu: ['Comprendre et s’informer', 'Repères et ressources'], vert: ['Agir avec les acteurs', 'Acteurs, projets et accompagnement'], ocre: ['Se former et partager', 'Temps forts et actualités']};
+const RUBRIQUES = {
+  site: ['bleu', 'lieu', 'Site académique', 'Les pages publiques de l’académie'],
+  cadre: ['bleu', 'livre', 'Cadre national', 'Les textes et les ressources du ministère'],
+  themes: ['bleu', 'reseau', 'Thématiques connexes', 'Sciences, vie affective, santé, orientation…'],
+  referents: ['vert', 'nuage', 'Espace des référents départementaux', 'Documents partagés et outils de travail'],
+  label: ['vert', 'label', 'Label EFG', 'Comprendre la démarche et préparer sa candidature'],
+  partenaires: ['vert', 'main', 'Les partenaires', 'Les associations engagées pour l’égalité'],
+  expo: ['vert', 'expo', 'Expoquiz', 'Une exposition à emprunter pour faire réfléchir les élèves'],
+  journee: ['ocre', 'date', 'La journée académique', 'Se rencontrer et construire des actions communes'],
+  newsletter: ['ocre', 'journal', 'La newsletter', 'Actualités, initiatives et ressources partagées'],
+  visio: ['ocre', 'visio', 'Visio permanente', 'La salle de réunion en ligne']
+};
+const PUBLICS_RES = {Tous: 'Tout le réseau', Departement: 'Référents départementaux et équipe académique', Equipe: 'Équipe académique seulement'};
+const PEDA = 'https://pedagogie.ac-nantes.fr/dispositifs-et-enseignements-transversaux/egalite-entre-les-filles-et-les-garcons';
+const RESSOURCES_DEPART = [
+  ['site', 'Égalité entre les filles et les garçons', 'Les pages de l’académie de Nantes', PEDA],
+  ['cadre', 'Site du ministère', 'Les orientations nationales pour l’égalité filles-garçons', 'https://www.education.gouv.fr/egalite-entre-les-filles-et-les-garcons-9047'],
+  ['cadre', 'Égalité et violences', 'Les ressources pour prévenir les violences sexistes et sexuelles', 'https://eduscol.education.gouv.fr/6141/egalite-filles-garcons-et-prevention-des-violences-sexistes-et-sexuelles'],
+  ['cadre', 'Ressources éduscol', 'Des repères et des outils pour les équipes éducatives', 'https://eduscol.education.gouv.fr/6144/des-ressources-pour-agir-en-faveur-de-l-egalite-filles-garcons-l-echelle-de-l-etablissement'],
+  ['themes', 'Femmes et sciences', 'Site de l’association', 'https://www.femmesetsciences.fr'],
+  ['themes', 'Plan Filles et maths', '', ''], ['themes', 'EVAR et EVARS', '', ''], ['themes', 'École promotrice de santé', '', ''], ['themes', 'Climat scolaire, citoyenneté, santé, orientation', '', ''],
+  ['themes', 'LGBTQ+', '', ''], ['themes', 'DRAIO', '', ''], ['themes', 'EAFC', '', ''], ['themes', 'DRANE', '', ''],
+  ['referents', 'Partage « nuage »', 'Espace de partage des référents', '', 'Departement'],
+  ['label', 'Circulaire', 'Le texte officiel du label', 'https://www.education.gouv.fr/bo/22/Hebdo11/MENE2207942C.htm'],
+  ['label', 'Critères', 'Les critères des trois niveaux', 'https://cache.media.education.gouv.fr/file/11/11/5/ensel942_annexe_1425115.pdf'],
+  ['label', 'Éduscol', 'La présentation nationale du label', 'https://eduscol.education.gouv.fr/6138/label-egalite-filles-garcons'],
+  ['label', 'Site académique', 'La demande de labellisation dans l’académie', PEDA + '/bien-etre-et-mixite/demande-de-labellisation-egalite-filles-garcons-de-son-etablissement'],
+  ['label', 'Dossier de candidature', 'Le document à télécharger', 'https://eduscol.education.gouv.fr/media/94902/download?attachment'],
+  ['label', 'Candidater : mode d’emploi', '', ''],
+  ['partenaires', 'Becomtech', '', PEDA + '/outils-et-ressources/decouvrir-becomtech-3'],
+  ['expo', 'Modalités de réservation', 'Présentation de l’exposition et conditions de prêt', PEDA + '/outils-et-ressources/lexpo-quiz-kezaco'],
+  ['newsletter', 'Newsletter 2026-2027', '', ''], ['newsletter', 'Newsletter 2025-2026', '', ''],
+  ['visio', 'Visio permanente', 'Accéder à la salle', '', 'Equipe']
+];
+const lignesRessources = () => RESSOURCES_DEPART.map(([rub, titre, desc, lien, pub], i) => ({Cle: 'res' + (i + 1), Rubrique: rub, Titre: titre, Description: desc, Lien: lien, Contact: '', Public: pub || 'Tous', Ordre: i + 1}));
+const okLien = l => /^https?:\/\//i.test(l || '');
+// une fiche encore vide (ni lien, ni contact) n'apparaît que pour les personnes qui peuvent la compléter
+const ressourcesDe = rub => Object.values(db.ressources).filter(r => r.rubrique === rub && (peutEcrire() || okLien(r.lien) || r.contact)).sort((a, b) => (+a.ordre || 0) - (+b.ordre || 0) || cmp(a.titre, b.titre));
+const rubriquesVues = () => Object.keys(RUBRIQUES).filter(k => peutEcrire() || ressourcesDe(k).length);
+function carteRessource(r) {
+  const t = `<b>${esc(r.titre)}</b>${r.description ? `<span>${esc(r.description)}</span>` : ''}`, lien = okLien(r.lien);
+  return `<div class="lien">${lien ? `<a class="lien-t" href="${esc(r.lien)}" target="_blank" rel="noopener">${t}</a>` : `<div class="lien-t">${t}</div>`}
+    ${r.contact ? `<a class="small" href="mailto:${esc(r.contact)}">${esc(r.contact)}</a>` : ''}${peutEcrire() ? `<div class="row small">${lien ? '' : '<span class="badge b-warn">Lien à ajouter</span>'}<div class="spacer"></div><button class="btn small" data-res="${esc(r.id)}">Modifier</button></div>` : ''}</div>`;
+}
+/* Bloc d'une rubrique : utilisé dans « Ressources » et en haut des modules concernés */
+function rubriqueHTML(k) {
+  const [f, ic, t, d] = RUBRIQUES[k], L = ressourcesDe(k);
+  if (!L.length && !peutEcrire()) return '';
+  return `<section class="fam ${f}" style="margin-bottom:18px"><div class="row">${icone(ic)}<div><h2>${t}</h2><div class="small muted">${d}</div></div><div class="spacer"></div>${peutEcrire() ? `<button class="btn small" data-resn="${k}">+ Ajouter</button>` : ''}</div>
+    ${L.length ? `<div class="liens">${L.map(carteRessource).join('')}</div>` : '<p class="small muted" style="margin:10px 0 0">Rien pour l’instant.</p>'}</section>`;
+}
+function lierRessources() {
+  $$('[data-res]').forEach(b => b.onclick = () => editRessource(b.dataset.res));
+  $$('[data-resn]').forEach(b => b.onclick = () => editRessource(null, b.dataset.resn));
+}
+function blocRubrique(k) { const html = rubriqueHTML(k); if (html) { $('#view').insertAdjacentHTML('beforeend', `<div style="margin-top:18px">${html}</div>`); lierRessources(); } }
+VIEWS.ressources = function () {
+  const L = rubriquesVues(); if (state.rub && !L.includes(state.rub)) state.rub = '';
+  $('#view').innerHTML = titreModule('Ressources', 'Les repères, les partenaires et les temps forts du dossier égalité filles-garçons.') + `
+    <div class="chips" style="margin-bottom:14px">${['', ...L].map(k => `<button class="chip ${(state.rub || '') === k ? 'on' : ''}" data-rub="${k}">${k ? RUBRIQUES[k][2] : 'Tout'}</button>`).join('')}</div>
+    ${(state.rub ? [state.rub] : L).map(rubriqueHTML).join('') || '<div class="card muted">Aucune ressource pour l’instant.</div>'}`;
+  $$('#view [data-rub]').forEach(b => b.onclick = () => { state.rub = b.dataset.rub; VIEWS.ressources(); });
+  lierRessources();
+};
+function editRessource(id, rub) {
+  const r = id ? db.ressources[id] : {rubrique: rub, titre: '', description: '', lien: '', contact: '', public: 'Tous', ordre: Math.max(0, ...Object.values(db.ressources).map(x => +x.ordre || 0)) + 1};
+  modal(`<header><h3>${id ? 'Modifier la ressource' : 'Ajouter une ressource'}</h3><button class="x" data-close>×</button></header><div class="body">
+      ${champ('Titre', `<input type="text" id="zt" value="${esc(r.titre)}">`)}
+      <label class="f" style="margin-top:12px">Lien<input type="text" id="zl" placeholder="https://…" value="${esc(r.lien)}"></label>
+      <label class="f" style="margin-top:12px">Description<input type="text" id="zd" value="${esc(r.description)}"></label>
+      <div class="form-grid" style="margin-top:12px">${champ('Rubrique', `<select id="zr">${Object.entries(RUBRIQUES).map(([k, v]) => `<option value="${k}" ${k === r.rubrique ? 'selected' : ''}>${v[2]}</option>`).join('')}</select>`)}
+        ${champ('Visible par', `<select id="zp">${Object.entries(PUBLICS_RES).map(([k, v]) => `<option value="${k}" ${k === r.public ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
+        ${champ('Personne à contacter (mél)', `<input type="email" id="zc" value="${esc(r.contact)}">`)}${champ('Position', `<input type="number" id="zo" value="${esc(r.ordre)}">`)}</div></div>
+    <footer>${id ? '<button class="btn danger" id="zx">Supprimer</button><div class="spacer"></div>' : ''}<button class="btn" data-close>Annuler</button><button class="btn primary" id="zs">Enregistrer</button></footer>`,
+  (bg, close) => {
+    const v = q => $(q, bg).value.trim();
+    $('#zs', bg).onclick = async () => {
+      const rec = {titre: v('#zt'), lien: v('#zl'), description: v('#zd'), rubrique: v('#zr'), public: v('#zp'), contact: v('#zc'), ordre: +v('#zo') || 0};
+      if (!rec.titre) return uiAlert('Donnez un titre à la ressource.');
+      if (rec.lien && !okLien(rec.lien)) return uiAlert('Le lien doit commencer par https://');
+      if (rec.contact && !okMail(rec.contact)) return uiAlert('Vérifiez l’adresse de la personne à contacter.');
+      if (await ecrire('ressources', id || uid('re'), rec, 'Ressource enregistrée')) close();
+    };
+    const x = $('#zx', bg); if (x) x.onclick = async () => {
+      if (!await uiConfirm(`Supprimer « ${r.titre} » ?`)) return;
+      try { await gapi.applyUserActions([['RemoveRecord', TABLES.ressources.table, ROWS.ressources[id]]]); } catch (e) { return uiAlert('Grist a refusé : ' + (e.message || e)); }
+      close(); await tirer(true); toast('Ressource supprimée');
+    };
+  }, true);
+}
+
+/* ---------- accueil ---------- */
+// module ou rubrique : [famille, icône, titre, précision]
+const TUILES = {
+  monetab: ['vert', 'lieu', 'Mon établissement', 'Référent·e, label, formations, actions'], etabs: ['vert', 'gens', 'Les référents', 'Établissements et personnes'], confirm: ['vert', 'oeil', 'Confirmer les référents', 'Qui a répondu, qui relancer'],
+  labels: ['vert', 'label', 'Label EFG', 'Candidatures et renouvellements'], moncand: ['vert', 'label', 'Candidater au label', 'Mon dossier et son avancement'],
+  expo: ['vert', 'expo', 'Expoquiz', 'Disponibilités et réservations'], actions: ['vert', 'idee', 'Actions et partenariats', 'Partager une initiative'],
+  maform: ['ocre', 'gens', 'Ma fiche', 'Mes coordonnées et mes sessions'], offre: ['ocre', 'chapeau', 'Formation', 'Les formations de l’année'], trainers: ['ocre', 'gens', 'Formateurs', 'Vivier, vœux, sessions'], reperage: ['ocre', 'oeil', 'Repérer un formateur', 'Proposer une personne'],
+  comm: ['ocre', 'lettre', 'Communication', 'Écrire au bon public']
+};
+const RUB_ACCUEIL = ['site', 'cadre', 'themes', 'referents', 'partenaires', 'journee', 'newsletter'];
+function tuilesHTML() {
+  const ok = modulesOuverts(), T = [...Object.keys(TUILES).filter(m => ok.includes(m)).map(m => [TUILES[m], `data-tuile="${m}"`]), ...RUB_ACCUEIL.filter(k => rubriquesVues().includes(k)).map(k => [RUBRIQUES[k], `data-tuile="ressources" data-vers="${k}"`])];
+  const visio = ressourcesDe('visio').find(r => okLien(r.lien));
+  return `<div class="familles">${Object.entries(FAMILLES).map(([f, [t, d]]) => { const L = T.filter(x => x[0][0] === f); return L.length ? `<section class="fam ${f}"><h2>${t}</h2><div class="small muted">${d}</div><div class="pile">${L.map(([x, attr]) => `<button class="tuile" ${attr}>${icone(x[1])}<span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}</div></section>` : ''; }).join('')}</div>
+    ${visio ? `<p style="margin:14px 0 0"><a class="btn" href="${esc(visio.lien)}" target="_blank" rel="noopener">${esc(visio.titre)}</a></p>` : ''}`;
+}
+const lierTuiles = () => $$('[data-tuile]').forEach(b => b.onclick = ev => { ev.preventDefault(); if (b.dataset.tuile === 'ressources') state.rub = b.dataset.vers || ''; go(b.dataset.tuile); });
 function bandeauAFaire() {
   const y = state.annee, L = [];
   const n = (k, f) => Object.values(db[k]).filter(f).length, li = (c, t, m) => { if (c) L.push(`<a href="#" data-tuile="${m}">${plural(c, t[0], t[1])}</a>`); };
@@ -3175,6 +3304,9 @@ function editAction(id) {
     if (await ecrire('actions', id || uid('ac'), rec, 'Action enregistrée')) close();
   }; }, true);
 }
+
+// chaque module rappelle les documents de sa rubrique
+for (const [m, k] of [['expo', 'expo'], ['moncand', 'label'], ['labels', 'label'], ['deps', 'referents']]) { const vue = VIEWS[m]; VIEWS[m] = (...a) => { vue(...a); blocRubrique(k); }; }
 
 /* ---------- démarrage ---------- */
 $('#fileIn').onchange = async e => {

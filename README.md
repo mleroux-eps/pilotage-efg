@@ -31,6 +31,7 @@ Une personne invitée dans le document mais absente de la liste ne voit aucune d
 - Profils cumulables pour un accès limité : département, établissement, formateur·rice, inspecteur·rice.
 - Accueil selon le profil et fiche établissement qui rassemble tout.
 - Confirmation annuelle des référents, réservation de l'Expoquiz, candidature au label, repérage de formateurs, partage d'actions.
+- Ressources en trois familles (comprendre, agir, se former), modifiables depuis le portail. Le code ne propose que des liens publics ; les liens de partage se saisissent dans Grist. Lien direct vers une rubrique : `?module=ressources&rubrique=cadre`.
 - Une page Grist par module, avec sa propre adresse à placer sur le site académique (`?module=expo`, `?module=label`…).
 
 Document installé avant le portail : la personne propriétaire l'ouvre une fois (les tables manquantes sont créées), puis, dans « Paramètres », clique sur « Poser les règles » et sur « Créer les pages manquantes ».
