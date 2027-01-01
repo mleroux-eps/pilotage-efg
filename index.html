@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Pilotage_EFG</title>
+<title>Portail EFG</title>
 <style>
 :root{color-scheme:only light}  /* champs clairs même si Grist est en thème sombre */
 :root{
@@ -36,6 +36,17 @@ nav.pills{display:flex;gap:6px;margin-top:16px;position:relative;z-index:1;flex-
 nav.pills button{border:0;background:rgba(255,255,255,.12);color:#fff;padding:9px 16px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:600;font-size:13.5px}
 nav.pills button:hover{background:rgba(255,255,255,.22)}
 nav.pills button.on{background:var(--bg);color:var(--violet)}
+#sousnav{max-width:1500px;margin:0 auto;padding:16px 28px 0}
+#sousnav:empty{display:none}
+.tuiles{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.tuile{background:#fff;border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:var(--radius);padding:14px 16px;cursor:pointer;text-align:left;box-shadow:var(--shadow)}
+.tuile:hover{border-color:var(--violet-2)}
+.tuile b{display:block;font-size:15px;color:var(--violet)}
+.tuile span{font-size:12.5px;color:var(--muted)}
+table.cal td{text-align:center;font-size:12px;padding:5px}
+table.cal button{width:100%;border:0;border-radius:7px;padding:6px 4px;font-size:12px;font-weight:600;cursor:pointer}
+table.cal button:disabled{cursor:default}
+body.lecteur .ecriture{display:none!important}
 main{padding:22px 28px 60px;max-width:1500px;margin:0 auto}
 /* ---------- éléments ---------- */
 .card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:18px}
@@ -140,8 +151,8 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
   <div class="brand">
     <div class="logo">EFG</div>
     <div>
-      <h1>Pilotage égalité filles-garçons</h1>
-      <div class="sub">Académie de Nantes · second degré · référents, formateurs, labellisation · <span style="opacity:.7">version Grist du 1er janvier 2027</span></div>
+      <h1>Portail EFG</h1>
+      <div class="sub">Égalité filles-garçons · Académie de Nantes · pilotage, accompagnement et services · <span style="opacity:.7">version Grist du 1er janvier 2027 (b)</span></div>
     </div>
     <div class="top-right">
       <span id="whoami"></span>
@@ -150,6 +161,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
   </div>
   <nav class="pills" id="nav"></nav>
 </header>
+<div id="sousnav" class="chips"></div>
 <main id="view"></main>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" multiple accept=".xlsx,.csv,.txt,.json" hidden>
@@ -348,7 +360,7 @@ let db = null;
 function emptyDb() {
   return {version: 1, meta: {created: nowStamp(), lastBackup: null, owner: '', alertDays: 45},
           roles: JSON.parse(JSON.stringify(DEFAULT_ROLES)), etabs: {}, persons: {}, habs: {}, manual: {}, imports: [],
-          depRefs: {}, dasen: {}, trainers: {}, labels: {}, cands: {}, sessions: {}};
+          depRefs: {}, dasen: {}, trainers: {}, labels: {}, cands: {}, sessions: {}, confs: {}, resas: {}, reperages: {}, actions: {}};
 }
 // Les champs calculés (préfixe « _ ») ne sont jamais enregistrés : ils sont recalculés à l'ouverture.
 const ser = o => JSON.stringify(o, (k, v) => k && k[0] === '_' ? undefined : v);
@@ -368,20 +380,33 @@ const TABLES = {
   depRefs: {table: 'Referents_departementaux', cols: {annee: ['Annee', 'T'], dep: ['Departement', 'T'], nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], email: ['Mail', 'T'], fonction: ['Fonction', 'T'], degre: ['Degre', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
   trainers: {table: 'Formateurs', cols: {nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], genre: ['Genre', 'T'], email: ['Mail', 'T'], tel: ['Telephone', 'T'], fonction: ['Fonction', 'T'], lieu: ['Lieu', 'T'], uai: ['UAI', 'T'], dep: ['Departement', 'T'], vivier: ['Vivier', 'J'], voeux: ['Voeux', 'J'], formations: ['Formations', 'J'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
   labels: {table: 'Labels', cols: {uai: ['UAI', 'T'], nom: ['Nom', 'T'], type: ['Type', 'T'], statut: ['Statut', 'T'], commune: ['Commune', 'T'], dep: ['Departement', 'T'], niveau: ['Niveau', 'N'], campagne: ['Campagne', 'T'], etat: ['Etat', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
-  cands: {table: 'Candidatures', cols: {uai: ['UAI', 'T'], nom: ['Nom', 'T'], type: ['Type', 'T'], commune: ['Commune', 'T'], dep: ['Departement', 'T'], campagne: ['Campagne', 'T'], niveau: ['Niveau', 'N'], demande: ['Demande', 'T'], etat: ['Etat', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
-  sessions: {table: 'Sessions', cols: {annee: ['Annee', 'T'], type: ['Type', 'T'], intitule: ['Intitule', 'T'], thematique: ['Thematique', 'T'], zone: ['Zone', 'T'], etat: ['Etat', 'T'], uai: ['UAI', 'T'], lieuUai: ['Lieu_UAI', 'T'], lieu: ['Lieu', 'T'], organisme: ['Organisme', 'T'], format: ['Format', 'T'], visio: ['Lien_visio', 'T'], dates: ['Dates', 'J'], date: ['Date_texte', 'T'], duree: ['Duree', 'T'], heures: ['Heures', 'N'], liaisons: ['Liaisons', 'J'], formateurs: ['Formateurs', 'J'], intervenants: ['Intervenants', 'T'], participants: ['Participants', 'J'], mobilisables: ['Mobilisables', 'J'], sollicitations: ['Sollicitations', 'J'], besoins: ['Besoins', 'T'], journal: ['Journal', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'}
+  cands: {table: 'Candidatures', cols: {dossier: ['Dossier', 'J'], lien: ['Lien_pieces', 'T'], contact: ['Contact', 'T'], par: ['Par', 'T'], depose: ['Deposee_le', 'T'], uai: ['UAI', 'T'], nom: ['Nom', 'T'], type: ['Type', 'T'], commune: ['Commune', 'T'], dep: ['Departement', 'T'], campagne: ['Campagne', 'T'], niveau: ['Niveau', 'N'], demande: ['Demande', 'T'], etat: ['Etat', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
+  sessions: {table: 'Sessions', cols: {annee: ['Annee', 'T'], type: ['Type', 'T'], intitule: ['Intitule', 'T'], thematique: ['Thematique', 'T'], zone: ['Zone', 'T'], etat: ['Etat', 'T'], uai: ['UAI', 'T'], lieuUai: ['Lieu_UAI', 'T'], lieu: ['Lieu', 'T'], organisme: ['Organisme', 'T'], format: ['Format', 'T'], visio: ['Lien_visio', 'T'], dates: ['Dates', 'J'], date: ['Date_texte', 'T'], duree: ['Duree', 'T'], heures: ['Heures', 'N'], liaisons: ['Liaisons', 'J'], formateurs: ['Formateurs', 'J'], intervenants: ['Intervenants', 'T'], participants: ['Participants', 'J'], mobilisables: ['Mobilisables', 'J'], sollicitations: ['Sollicitations', 'J'], besoins: ['Besoins', 'T'], journal: ['Journal', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
+  confs: {table: 'Confirmations', cols: {uai: ['UAI', 'T'], dep: ['Departement', 'T'], annee: ['Annee', 'T'], reponse: ['Reponse', 'T'], nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], email: ['Mail', 'T'], fonction: ['Fonction', 'T'], message: ['Message', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
+  resas: {table: 'Reservations', cols: {expo: ['Exposition', 'T'], uai: ['UAI', 'T'], debut: ['Debut', 'T'], fin: ['Fin', 'T'], etat: ['Etat', 'T'], contact: ['Contact', 'T'], email: ['Mail', 'T'], message: ['Message', 'T'], reponse: ['Reponse', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
+  reperages: {table: 'Reperages', cols: {nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], email: ['Mail', 'T'], fonction: ['Fonction', 'T'], uai: ['UAI', 'T'], dep: ['Departement', 'T'], competences: ['Competences', 'J'], motif: ['Motif', 'T'], accord: ['Personne_prevenue', 'B'], etat: ['Etat', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
+  actions: {table: 'Actions', cols: {titre: ['Titre', 'T'], uai: ['UAI', 'T'], annee: ['Annee', 'T'], quand: ['Quand', 'T'], themes: ['Themes', 'J'], resume: ['Resume', 'T'], lien: ['Lien', 'T'], publication: ['Publication', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'}
 };
 const PARAMS = ['version', 'meta', 'roles', 'dasen', 'listes', 'ftypes'];
 const GTYPE = {T: 'Text', N: 'Numeric', B: 'Bool', J: 'Text'};
-const T_PARAM = 'Parametres', T_ACCES = 'Acces', T_MOI = 'Moi';
+const T_PARAM = 'Parametres', T_ACCES = 'Acces', T_MOI = 'Moi', T_INDIC = 'Indicateurs';
 const ROLES_ACCES = {
   Pilotage: ['Pilotage', 'consulter et modifier toutes les données, importer, sauvegarder et gérer les accès'],
-  Edition: ['Édition', 'consulter et modifier toutes les données'],
-  Lecture: ['Lecture seule', 'consulter toutes les données, sans rien modifier']
+  Edition: ['Édition (chargée de mission)', 'consulter et modifier toutes les données'],
+  Lecture: ['Lecture seule', 'consulter toutes les données, sans rien modifier'],
+  Reseau: ['Accès limité', 'ne voir et ne faire que ce que prévoient ses profils : département, établissement, formation, inspection']
+};
+const PROFILS = {
+  Departement: ['Référent·e départemental·e', 'son département, et la comparaison avec les autres'],
+  Etablissement: ['Référent·e ou direction d’établissement', 'son établissement : référent·e, label, Expoquiz, actions'],
+  Formateur: ['Formateur·rice', 'sa fiche et ses sessions'],
+  Inspecteur: ['Inspecteur·rice', 'le repérage de formateur·rices']
 };
 let gapi = null, ME = null, PROPRIO = false, REGLES_OK = null, ACCES = [], UNDO_SNAP = null;
 let SNAP = {}, ROWS = {}, PROWS = {}, PSNAP = {};
-const peutEcrire = () => !!ME && ME.role !== 'Lecture';
+const peutEcrire = () => !!ME && (ME.role === 'Pilotage' || ME.role === 'Edition');
+const academique = () => !!ME && ME.role !== 'Reseau';
+const aLeProfil = p => !!ME && ME.role === 'Reseau' && ME.profils.includes(p);
 const normMail = m => String(m || '').trim().toLowerCase();
 const okMail = m => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m);
 const lignes = c => !c || !c.id ? [] : c.id.map((id, i) => Object.fromEntries(Object.keys(c).map(k => [k, c[k][i]])));
@@ -427,7 +452,7 @@ async function lireTout() {
       if (rows[k][r.Cle]) { soucis.push(`${def.table} : clé « ${r.Cle} » en double`); continue; }
       const rec = fromRow(def, r);
       rows[k][r.Cle] = r.id;
-      const cells = {Cle: r.Cle}; colonnesDe(def).forEach(c => cells[c.id] = r[c.id] === undefined ? null : r[c.id]);
+      const cells = {Cle: r.Cle}; colonnesDe(def).forEach(c => cells[c.id] = r[c.id] === undefined || Array.isArray(r[c.id]) ? null : r[c.id]);
       snap[k][r.Cle] = cells;
       if (def.list) D[k].push(rec); else D[k][r.Cle] = rec;
     }
@@ -440,7 +465,15 @@ function adopter(L) {
   const undo = db && db.meta && db.meta.undo;
   db = L.D; if (undo) db.meta.undo = undo;
   SNAP = L.snap; ROWS = L.rows; PROWS = L.prow; PSNAP = L.psnap;
-  ensureModules(db); buildIndex();
+  ensureModules(db); NOMS = {};
+  // un référent départemental travaille sur les établissements de son département ; les autres noms servent seulement d'étiquettes
+  if (aLeProfil('Departement')) {
+    const garde = u => db.etabs[u] && (db.etabs[u].dep === ME.dep || u === ME.uai);
+    Object.values(db.etabs).forEach(e => { NOMS[e.uai] = e.nom; });
+    db.labels = Object.fromEntries(Object.entries(db.labels).filter(([, l]) => garde(l.uai)));
+    db.etabs = Object.fromEntries(Object.entries(db.etabs).filter(([u]) => garde(u)));
+  }
+  buildIndex();
 }
 
 /* ---------- écriture : seules les cellules modifiées sont envoyées ---------- */
@@ -473,7 +506,7 @@ function differences() {
 let saveChain = Promise.resolve(), saveTimer = null, EDITS = 0, enCours = 0, lastPull = 0;
 function save() {
   if (!peutEcrire()) {
-    toast('Accès en lecture seule : la modification n’est pas enregistrée.');
+    toast(ME && ME.role === 'Reseau' ? 'Votre accès ne permet pas cette modification.' : 'Accès en lecture seule : la modification n’est pas enregistrée.');
     db = depuisSnap(); ensureModules(db); buildIndex(); refreshChrome(); return;
   }
   EDITS++; buildIndex(); refreshChrome();
@@ -546,59 +579,136 @@ async function identifier() {
   ACCES = acces; REGLES_OK = regles;
   const mails = [...new Set(moi.map(m => normMail(m.Email)))];
   const mien = mails.length === 1 ? acces.find(a => normMail(a.Email) === mails[0]) : acces.length === 1 && !PROPRIO ? acces[0] : null;
-  if (mien && ROLES_ACCES[mien.Role]) ME = {email: normMail(mien.Email), nom: mien.Nom || mien.Email, role: PROPRIO ? 'Pilotage' : mien.Role};
-  else ME = PROPRIO ? {email: '', nom: 'Propriétaire du document', role: 'Pilotage'} : null;
+  if (mien && ROLES_ACCES[mien.Role]) ME = {email: normMail(mien.Email), nom: mien.Nom || mien.Email, role: PROPRIO ? 'Pilotage' : mien.Role,
+    profils: String(mien.Profils || '').split(';').filter(p => PROFILS[p]), dep: mien.Departement || '', uai: mien.UAI || '', formateur: String(mien.Formateur || '').replace(/"/g, '')};
+  else ME = PROPRIO ? {email: '', nom: 'Propriétaire du document', role: 'Pilotage', profils: [], dep: '', uai: '', formateur: ''} : null;
 }
 
-/* ---------- règles d'accès ---------- */
+/* ---------- règles d'accès ----------
+   Deux familles : les accès académiques (Pilotage, Édition, Lecture) voient toutes les données ;
+   l'accès « Reseau » ne voit que ce que ses profils et son périmètre autorisent.
+   Une même personne peut cumuler plusieurs profils (colonne « Profils » de la table Acces). */
 const R_OWN = 'user.Access == OWNER', R_PIL = R_OWN + ' or user.Profil.Role == "Pilotage"', R_EDI = 'user.Profil.Role == "Edition"', R_LEC = 'user.Profil.Role == "Lecture"';
-const R_MOI = 'user.Email == rec.Email';
+const R_MOI = 'user.Email == rec.Email', R_RES = 'user.Profil.Role == "Reseau"';
+const aProfil = p => `${R_RES} and ";${p};" in user.Profil.Profils`;
+const R_DEPT = (c = 'Dep_acces', r = 'rec') => `${aProfil('Departement')} and user.Profil.Departement != "" and user.Profil.Departement == ${r}.${c}`;
+const R_ETAB = (r = 'rec') => `${aProfil('Etablissement')} and user.Profil.UAI != "" and user.Profil.UAI == ${r}.UAI`;
+const R_FORM = c => `${aProfil('Formateur')} and user.Profil.Formateur != "" and ${c}`;
+const R_PAR = (r = 'rec') => `user.Profil.Email == ${r}.Par`;
+const PLEIN = [[R_PIL, '+CRUD'], [R_EDI, '+CRUD'], [R_LEC, '+R-CUD']], RIEN = ['', '-CRUD'];
+const T = k => TABLES[k].table;
+const CACHE = (k, cols, cond = R_RES, perm = '-RU') => [T(k), [[cond, perm]], cols];
 const REGLES = [
-  ...[...Object.values(TABLES).map(d => d.table), T_PARAM].map(t => [t, [[R_PIL, '+CRUD'], [R_EDI, '+CRUD'], [R_LEC, '+R-CUD'], ['', '-CRUD']]]),
-  [T_ACCES, [[R_PIL, '+CRUD'], [R_MOI, '+R-CUD'], ['', '-CRUD']]],
+  [T('etabs'), [...PLEIN, [R_RES, '+R'], RIEN]], CACHE('etabs', 'Note,Autres'),
+  [T('persons'), [...PLEIN, [`${aProfil('Departement')} and user.Profil.Departement != "" and user.Profil.Departement in rec.Dep_acces`, '+R'],
+    [`${aProfil('Etablissement')} and user.Profil.UAI != "" and user.Profil.UAI in rec.UAI_acces`, '+R'], RIEN]], CACHE('persons', 'Note,Autres'),
+  [T('habs'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'], RIEN]], CACHE('habs', 'Autres'),
+  [T('manual'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'], RIEN]], CACHE('manual', 'Note,Autres'),
+  [T('imports'), [...PLEIN, [R_RES, '+R'], RIEN]], CACHE('imports', 'Differences,Fichier,Autres'),
+  [T('depRefs'), [...PLEIN, [aProfil('Departement'), '+R'], [`${R_RES} and user.Profil.Dep_UAI != "" and user.Profil.Dep_UAI == rec.Departement`, '+R'], RIEN]], CACHE('depRefs', 'Note,Autres'),
+  // un formateur ou une formatrice ne voit que sa fiche, et n'y modifie que ses coordonnées
+  [T('trainers'), [...PLEIN, [R_FORM('user.Profil.Formateur == rec.Cle_acces'), '+RU'], RIEN]], CACHE('trainers', 'Note,Autres'),
+  CACHE('trainers', 'Cle,Nom,Prenom,Genre,Mail,UAI,Departement,Vivier,Voeux,Formations', R_RES, '-U'),
+  [T('labels'), [...PLEIN, [R_RES, '+R'], RIEN]], CACHE('labels', 'Note,Autres'),
+  [T('cands'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'],
+    [`${R_ETAB('newRec')} and ${R_PAR('newRec')} and newRec.Etat in ["Brouillon", "Déposée"]`, '+C'],
+    [`${R_ETAB()} and rec.Etat == "Brouillon" and newRec.UAI == rec.UAI and newRec.Etat in ["Brouillon", "Déposée"]`, '+U'], RIEN]], CACHE('cands', 'Note,Autres'),
+  [T('sessions'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'], [R_FORM('user.Profil.Formateur in rec.Formateurs'), '+R'],
+    [`${R_RES} and rec.Type in ["intercat", "stagiaires", "eac", "fdf", "label", "autre"]`, '+R'], [`${aProfil('Departement')} and rec.Type == "pilotage"`, '+R'], RIEN]],
+  CACHE('sessions', 'Participants,Mobilisables,Sollicitations,Journal,Note,Autres'),
+  [T('confs'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'],
+    [`${R_ETAB('newRec')} and ${R_PAR('newRec')}`, '+C'], [`${aProfil('Departement')} and ${R_PAR('newRec')} and user.Profil.Departement != "" and user.Profil.Departement == newRec.Dep_acces`, '+C'], RIEN]],
+  // chacun voit les périodes prises ; les coordonnées restent réservées à l'établissement et à son département
+  [T('resas'), [...PLEIN, [R_RES, '+R'],
+    [`${R_ETAB('newRec')} and ${R_PAR('newRec')} and newRec.Etat == "Demandée"`, '+C'],
+    [`${R_ETAB()} and newRec.UAI == rec.UAI and newRec.Debut == rec.Debut and newRec.Fin == rec.Fin and newRec.Etat == "Annulée"`, '+U'], RIEN]],
+  CACHE('resas', 'Contact,Mail,Message,Reponse,Par,Autres', `${R_RES} and rec.UAI != user.Profil.UAI and rec.Dep_acces != user.Profil.Departement`, '-R'),
+  [T('reperages'), [...PLEIN, [`${R_RES} and ${R_PAR()}`, '+R'],
+    [`${R_RES} and (";Inspecteur;" in user.Profil.Profils or ";Departement;" in user.Profil.Profils) and ${R_PAR('newRec')} and newRec.Etat == "Proposé"`, '+C'], RIEN]],
+  [T('actions'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'], [`${R_RES} and rec.Publication in ["Publiée", "Newsletter"]`, '+R'],
+    [`${R_ETAB('newRec')} and ${R_PAR('newRec')} and newRec.Publication == "Proposée"`, '+C'],
+    [`${R_ETAB()} and ${R_PAR()} and rec.Publication == "Proposée" and newRec.UAI == rec.UAI and newRec.Par == rec.Par and newRec.Publication == "Proposée"`, '+U'], RIEN]],
+  CACHE('actions', 'Par,Autres', `${R_RES} and rec.Par != user.Profil.Email`, '-R'),
+  [T_INDIC, [...PLEIN, [aProfil('Departement'), '+R'], RIEN]],
+  [T_PARAM, [...PLEIN, [`${R_RES} and rec.Cle in ["version", "meta", "roles", "dasen", "listes", "ftypes"]`, '+R'], RIEN]],
+  [T_ACCES, [[R_PIL, '+CRUD'], [R_MOI, '+R-CUD'], RIEN]],
   // chacun ne lit que sa propre ligne : c'est ainsi que la page sait qui est connecté
-  [T_MOI, [[R_MOI, '+R-CUD'], [R_PIL, '-R+CUD'], ['', '-CRUD']]],
+  [T_MOI, [[R_MOI, '+R-CUD'], [R_PIL, '-R+CUD'], RIEN]],
   ['*', [[R_OWN, 'all'], ['True', 'none']]]
-];
+].map(([t, L, c]) => ({t, c: c || '*', L}));
+const cleRes = (t, c) => t + '|' + (c === '*' ? '*' : String(c).split(',').sort().join());
 async function reglesEnPlace() {
   let res, rul;
   try { res = lignes(await gapi.fetchTable('_grist_ACLResources')); rul = lignes(await gapi.fetchTable('_grist_ACLRules')); } catch (e) { PROPRIO = false; return null; }
   // Grist n'envoie le détail des règles qu'aux personnes autorisées à les voir
-  return REGLES.every(([t, L]) => { const r = res.find(x => x.tableId === t && x.colIds === '*'); return r && L.every(([f, p]) => rul.some(y => y.resource === r.id && y.aclFormula === f && y.permissionsText === p)); });
+  return REGLES.every(({t, c, L}) => { const r = res.find(x => cleRes(x.tableId, x.colIds) === cleRes(t, c)); return r && L.every(([f, p]) => rul.some(y => y.resource === r.id && y.aclFormula === f && y.permissionsText === p)); });
 }
 async function installerRegles() {
   // la table qui porte la page de l'application doit rester lisible, sinon Grist affiche une page vide
-  const nosTables = new Set(REGLES.map(r => r[0]));
-  const vues = lignes(await gapi.fetchTable('_grist_Views_section')).filter(v => (v.options || '').includes(location.pathname)).map(v => v.tableRef);
-  const T = lignes(await gapi.fetchTable('_grist_Tables')).filter(t => t.tableId && !nosTables.has(t.tableId));
-  const porte = T.filter(t => vues.includes(t.id)).map(t => t.tableId);
-  if (!porte.length && T.some(t => t.tableId === 'Table1')) porte.push('Table1');
-  const plan = [...porte.map(t => [t, [[R_OWN, 'all'], ['', '+R-CUD']]]), ...REGLES];
-  const noms = plan.map(r => r[0]), res = lignes(await gapi.fetchTable('_grist_ACLResources')).filter(r => noms.includes(r.tableId)), rul = lignes(await gapi.fetchTable('_grist_ACLRules'));
-  const id = {}; res.filter(r => r.colIds === '*').forEach(r => id[r.tableId] = r.id);
+  const nosTables = new Set(REGLES.map(r => r.t));
+  const vues = lignes(await gapi.fetchTable('_grist_Views_section')).filter(v => /pilotage-efg|\/portail\//.test(v.options || '') || (v.options || '').includes(location.pathname)).map(v => v.tableRef);
+  const tb = lignes(await gapi.fetchTable('_grist_Tables')).filter(t => t.tableId && !nosTables.has(t.tableId));
+  const porte = tb.filter(t => vues.includes(t.id)).map(t => t.tableId);
+  if (!porte.length && tb.some(t => t.tableId === 'Table1')) porte.push('Table1');
+  const plan = [...porte.map(t => ({t, c: '*', L: [[R_OWN, 'all'], ['', '+R-CUD']]})), ...REGLES], noms = new Set(plan.map(r => r.t));
+  const res = lignes(await gapi.fetchTable('_grist_ACLResources')).filter(r => noms.has(r.tableId)), rul = lignes(await gapi.fetchTable('_grist_ACLRules'));
+  const id = {}; res.forEach(r => id[cleRes(r.tableId, r.colIds)] = r.id);
+  const garde = new Set(plan.map(r => cleRes(r.t, r.c)));
   // tout en un seul envoi : Grist recharge la page dès qu'une règle change
-  const nv = noms.filter(n => !id[n]); nv.forEach((n, i) => id[n] = -(i + 1));
-  const L = [[id['*'], '', '', JSON.stringify({name: 'Profil', tableId: T_ACCES, lookupColId: 'Email', charId: 'Email'})], ...plan.flatMap(([t, l]) => l.map(([f, p]) => [id[t], f, p, '']))];
-  const gerees = new Set(res.map(r => r.id)), vieux = rul.filter(r => gerees.has(r.resource)).map(r => r.id), trop = res.filter(r => r.colIds !== '*').map(r => r.id);
+  const nv = plan.filter(r => !id[cleRes(r.t, r.c)]); nv.forEach((r, i) => id[cleRes(r.t, r.c)] = -(i + 1));
+  const L = [[id['*|*'], '', '', JSON.stringify({name: 'Profil', tableId: T_ACCES, lookupColId: 'Email', charId: 'Email'})], ...plan.flatMap(({t, c, L}) => L.map(([f, p]) => [id[cleRes(t, c)], f, p, '']))];
+  const gerees = new Set(res.map(r => r.id)), vieux = rul.filter(r => gerees.has(r.resource)).map(r => r.id), trop = res.filter(r => !garde.has(cleRes(r.tableId, r.colIds))).map(r => r.id);
   await gapi.applyUserActions([
-    ...(nv.length ? [['BulkAddRecord', '_grist_ACLResources', nv.map(n => id[n]), {tableId: nv, colIds: nv.map(() => '*')}]] : []),
+    ...(nv.length ? [['BulkAddRecord', '_grist_ACLResources', nv.map(r => id[cleRes(r.t, r.c)]), {tableId: nv.map(r => r.t), colIds: nv.map(r => r.c)}]] : []),
     ...(vieux.length ? [['BulkRemoveRecord', '_grist_ACLRules', vieux]] : []),
     ['BulkAddRecord', '_grist_ACLRules', L.map(() => null), {resource: L.map(l => l[0]), aclFormula: L.map(l => l[1]), permissionsText: L.map(l => l[2]), rulePos: L.map((_, i) => i + 1), memo: L.map(() => ''), userAttributes: L.map(l => l[3])}],
     ...(trop.length ? [['BulkRemoveRecord', '_grist_ACLResources', trop]] : [])]);
 }
 
+/* ---------- colonnes calculées par Grist : elles portent le périmètre utilisé par les règles, personne ne peut les modifier ---------- */
+const F_DEP = u => `d = {"044": "Loire-Atlantique", "049": "Maine-et-Loire", "053": "Mayenne", "072": "Sarthe", "085": "Vendée"}\nreturn d.get((${u})[:3], "")`;
+const F_ACTIF = `import json
+imps = sorted(Imports.lookupRecords(Role=$Role), key=lambda i: (i.Date or "", i.Importe_le or ""))
+try:
+  vu = json.loads($Exports or "{}")
+except Exception:
+  vu = {}
+ok = (vu.get(imps[-1].Cle) == "O") if imps else True
+return bool(ok and (not $Fin or $Fin >= TODAY().isoformat()))`;
+const CALCULS = () => ({
+  [T('persons')]: {Dep_acces: ['Text', `d = {"044": "Loire-Atlantique", "049": "Maine-et-Loire", "053": "Mayenne", "072": "Sarthe", "085": "Vendée"}\nreturn "|".join(sorted(set(d.get((h.UAI or "")[:3], "") for h in Habilitations.lookupRecords(Personne=$Cle))))`],
+    UAI_acces: ['Text', `return "|".join(sorted(set(h.UAI or "" for h in Habilitations.lookupRecords(Personne=$Cle))))`]},
+  [T('habs')]: {Dep_acces: ['Text', F_DEP('$UAI or ""')], Active: ['Bool', F_ACTIF]},
+  [T('trainers')]: {Cle_acces: ['Text', `return '"' + ($Cle or "") + '"'`]},
+  [T('sessions')]: {Dep_acces: ['Text', F_DEP('$UAI or $Lieu_UAI or ""')]},
+  ...Object.fromEntries(['manual', 'cands', 'confs', 'resas', 'actions'].map(k => [T(k), {Dep_acces: ['Text', F_DEP('$UAI or ""')]}])),
+  [T_INDIC]: {
+    Etablissements: ['Int', `return len([e for e in Etablissements.lookupRecords(Departement=$Departement) if not (e.Nom or "").startswith("Section")])`],
+    Avec_correspondant: ['Int', `return len(set(h.UAI for h in Habilitations.lookupRecords(Role="corres_efg", Dep_acces=$Departement, Active=True)))`],
+    Confirmes: ['Int', `t = TODAY()\ny = t.year if t.month >= 8 else t.year - 1\nder = {}\nfor c in sorted(Confirmations.lookupRecords(Dep_acces=$Departement, Annee="%d-%d" % (y, y + 1)), key=lambda c: c.Cree_le or ""):\n  der[c.UAI] = c.Reponse\nreturn len([r for r in der.values() if r in ("Confirmé", "Nouveau nom")])`],
+    Labellises: ['Int', `return len(set(l.UAI for l in Labels.lookupRecords(Departement=$Departement, Etat="en cours")))`]}
+});
+const calculsDe = t => Object.entries(CALCULS()[t] || {}).map(([id, [type, formula]]) => ({id, type, isFormula: true, formula}));
+
 /* ---------- installation et mises à niveau (propriétaire du document) ---------- */
+const TXT = ids => ids.map(id => ({id, type: 'Text'}));
 const SCHEMA = () => ({...Object.fromEntries(Object.values(TABLES).map(d => [d.table, colonnesDe(d)])),
-  [T_PARAM]: [{id: 'Cle', type: 'Text'}, {id: 'Valeur', type: 'Text'}],
-  [T_ACCES]: [{id: 'Email', type: 'Text'}, {id: 'Nom', type: 'Text'}, {id: 'Role', type: 'Text'}], [T_MOI]: [{id: 'Email', type: 'Text'}]});
+  [T_PARAM]: TXT(['Cle', 'Valeur']), [T_ACCES]: TXT(['Email', 'Nom', 'Role', 'Profils', 'Departement', 'UAI', 'Dep_UAI', 'Formateur']), [T_MOI]: TXT(['Email']), [T_INDIC]: TXT(['Departement'])});
 async function creerTables(existantes) {
-  const actions = [];
+  const actions = [], tard = [];
   for (const [t, cols] of Object.entries(SCHEMA())) {
-    if (!existantes.includes(t)) { actions.push(['AddTable', t, cols]); continue; }
+    const calc = calculsDe(t);
+    if (!existantes.includes(t)) {
+      actions.push(['AddTable', t, cols]); calc.forEach(c => tard.push(['AddColumn', t, c.id, c]));
+      if (t === T_INDIC) actions.push(['BulkAddRecord', T_INDIC, DEPS.map(() => null), {Departement: DEPS}]);
+      continue;
+    }
     const have = Object.keys(await gapi.fetchTable(t));
     cols.filter(c => !have.includes(c.id)).forEach(c => actions.push(['AddColumn', t, c.id, {type: c.type}]));
+    calc.filter(c => !have.includes(c.id)).forEach(c => tard.push(['AddColumn', t, c.id, c]));
   }
-  if (actions.length) await gapi.applyUserActions(actions);
+  // les colonnes calculées viennent après, car elles se lisent entre tables
+  if (actions.length || tard.length) await gapi.applyUserActions([...actions, ...tard.map(([a, t, c, {type, isFormula, formula}]) => [a, t, c, {type, isFormula, formula}])]);
 }
 function ecran(html) { $('#nav').innerHTML = ''; $$('.top-right > *').forEach(e => e.style.display = 'none'); $('#view').innerHTML = `<div class="card" style="max-width:640px;margin:24px auto">${html}</div>`; }
 function ecranInstaller(tables) {
@@ -638,13 +748,13 @@ function ecranVide() {
   $('#evV').onclick = () => { ouvrir(); save(); };
 }
 function choisirJSON(cb) { const fi = $('#fileIn'); fi.dataset.mode = 'json'; fi._cb = cb; fi.click(); }
-function ouvrir() { $$('.top-right > *').forEach(e => e.style.display = ''); refreshChrome(); renderNav(); go('dash'); }
+function ouvrir() { $$('.top-right > *').forEach(e => e.style.display = ''); refreshChrome(); renderNav(); go(moduleDemande()); }
 
 /* ---------- démarrage ---------- */
 let suivi = false;
 async function demarrer() {
   $('#view').innerHTML = '<div class="empty">Chargement des données…</div>';
-  if (window.self === window.top) return ecran(`<h2>Pilotage égalité filles-garçons</h2><p>Cette application s'utilise dans un document Grist. Ouvrez le lien du document que vous avez reçu, puis connectez-vous avec votre compte professionnel.</p>`);
+  if (window.self === window.top) return ecran(`<h2>Portail EFG</h2><p>Cette application s'utilise dans un document Grist. Ouvrez le lien du document que vous avez reçu, puis connectez-vous avec votre compte professionnel.</p>`);
   try {
     if (!gapi) {
       await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://docs.getgrist.com/grist-plugin-api.js'; s.onload = ok; s.onerror = () => ko(new Error('Grist ne répond pas')); document.head.append(s); });
@@ -833,10 +943,34 @@ function fullName(p) { return [p.prenom, (p.nom || '').toUpperCase()].filter(Boo
 function yearsSeen(h) { return [...new Set(Object.keys(h.seen).map(id => (db.imports.find(i => i.id === id) || {}).annee).filter(Boolean))].sort(); }
 
 /* ============================ interface ============================ */
-const TABS = [
-  ['dash', 'Accueil'], ['etabs', 'Établissements'], ['people', 'Référents établissements'], ['deps', 'Référents départementaux'],
-  ['trainers', 'Formateurs'], ['labels', 'Labellisation'], ['comm', 'Communiquer'], ['imports', 'Imports'], ['admin', 'Données'], ['params', 'Paramètres']
+/* Six pôles, un seul menu. Chaque personne ne voit que les modules de ses profils ;
+   ce sont les règles d'accès de Grist, et non ce menu, qui protègent les données. */
+const POLES = [
+  ['accueil', 'Accueil', ['dash']],
+  ['reseau', 'Réseau et territoires', ['monetab', 'etabs', 'people', 'deps', 'confirm']],
+  ['formation', 'Formation', ['maform', 'trainers', 'reperage', 'offre']],
+  ['label', 'Labellisation', ['labels', 'moncand']],
+  ['expo', 'Expoquiz', ['expo']],
+  ['comm', 'Communication', ['comm']],
+  ['actions', 'Actions', ['actions']],
+  ['params', 'Paramètres', ['params']]
 ];
+const MODULES = {dash: 'Accueil', monetab: 'Mon établissement', etabs: 'Établissements', people: 'Référents établissements', deps: 'Référents départementaux', confirm: 'Confirmation des référents',
+  maform: 'Ma fiche', trainers: 'Formateurs', reperage: 'Repérage', offre: 'Offre de formation', labels: 'Labels et candidatures', moncand: 'Ma candidature', expo: 'Réservation', comm: 'Communiquer', actions: 'Actions et partenariats', params: 'Paramètres'};
+const DROITS_MODULES = {
+  Departement: ['dash', 'etabs', 'people', 'deps', 'confirm', 'reperage', 'offre', 'labels', 'expo', 'comm', 'actions'],
+  Etablissement: ['dash', 'monetab', 'offre', 'moncand', 'expo', 'actions'],
+  Formateur: ['dash', 'maform', 'offre', 'actions'],
+  Inspecteur: ['dash', 'reperage', 'offre']
+};
+const modulesOuverts = () => academique() ? Object.keys(MODULES).filter(m => !['monetab', 'maform', 'moncand'].includes(m)) : [...new Set(['dash', ...ME.profils.flatMap(p => DROITS_MODULES[p])])];
+/* Lien direct : chaque page Grist porte l'adresse de l'application suivie de ?module=… */
+function moduleDemande() {
+  const m = new URLSearchParams(location.search).get('module') || 'dash', ok = modulesOuverts();
+  if (ok.includes(m)) return m;
+  const pole = POLES.find(p => p[0] === m || p[2].includes(m));
+  return (pole && pole[2].find(x => ok.includes(x))) || 'dash';
+}
 let current = 'dash';
 const state = {
   annee: schoolYear(todayISO()),
@@ -849,8 +983,13 @@ const state = {
           public: 'etab', label: '', exclP: new Set(), tScope: 'vivier', doms: []}
 };
 function renderNav() {
-  $('#nav').innerHTML = TABS.filter(([k]) => !['imports', 'admin'].includes(k)).map(([k, l]) => `<button data-tab="${k}" class="${k === current ? 'on' : ''}">${l}</button>`).join('');
+  const ok = modulesOuverts(), pole = POLES.find(p => p[2].includes(current === 'fiche' ? (academique() || aLeProfil('Departement') ? 'etabs' : 'monetab') : current)) || POLES[0];
+  $('#nav').innerHTML = POLES.map(p => [p, p[2].filter(m => ok.includes(m))]).filter(x => x[1].length)
+    .map(([p, L]) => `<button data-tab="${L[0]}" class="${p === pole ? 'on' : ''}">${p[1]}</button>`).join('');
   $$('#nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
+  const L = pole[2].filter(m => ok.includes(m));
+  $('#sousnav').innerHTML = L.length > 1 ? L.map(m => `<button class="chip ${m === current || (current === 'fiche' && m === 'etabs') ? 'on' : ''}" data-m="${m}">${MODULES[m]}</button>`).join('') : '';
+  $$('#sousnav button').forEach(b => b.onclick = () => go(b.dataset.m));
 }
 function go(tab) {
   // en ligne, l'import annuel et les sauvegardes sont dans Paramètres
@@ -875,6 +1014,7 @@ function peopleCell(sum) {
 /* ---------- Tableau de bord ---------- */
 const VIEWS = {};
 VIEWS.dash = function () {
+  if (!academique()) return accueilReseau();
   const E = Object.values(db.etabs).filter(e => !/^Section/.test(e.nom) || e._roles.corres_efg.sit !== 'aucun');
   const y = state.annee, R = 'corres_efg';
   const cnt = f => E.filter(f).length;
@@ -894,7 +1034,7 @@ VIEWS.dash = function () {
   });
   const pct = (a, n) => n ? Math.round(100 * a / n) : 0;
   const kpi = (cls, v, l, tab) => `<div class="kpi ${cls} click" data-go="${tab}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  $('#view').innerHTML = `
+  $('#view').innerHTML = `${bandeauAFaire()}
   <div class="grid kpis">
     ${kpi('vio', E.length, 'établissements du second degré suivis', 'etabs')}
     ${kpi('ok', actifs + ` <span class="small muted">(${pct(actifs, E.length)} %)</span>`, `avec un·e correspondant·e EFG déclaré·e${anDecl(R)}`, 'people')}
@@ -907,8 +1047,9 @@ VIEWS.dash = function () {
     <tbody>${byDep.map(x => `<tr class="click" data-dep="${esc(x.d)}"><td><b>${esc(x.d)}</b></td><td class="num">${x.n}</td>
       <td><div class="row"><div class="bar" style="width:160px"><span style="width:${pct(x.a, x.n)}%;background:var(--ok)"></span><span style="width:${pct(x.x, x.n)}%;background:#f0b35a"></span></div><span class="small muted">${x.a} déclaré·e${x.a > 1 ? 's' : ''} · ${pct(x.a, x.n)} %</span></div></td>
       <td class="num">${x.lab} <span class="small muted">(${pct(x.lab, x.n)} %)</span></td></tr>`).join('')}</tbody></table>
-  </div>
+  </div>${tuilesHTML()}
 `;
+  lierTuiles();
   $$('[data-go]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (el.dataset.tref) Object.assign(state.trainers, {sub: 'vivier', ref: el.dataset.tref}); go(el.dataset.go); });
   $$('tr[data-dep]').forEach(tr => tr.onclick = () => { Object.assign(state.etabs, {dep: tr.dataset.dep, bassin: ''}); go('etabs'); });
   const ms = $('#mailSoon');
@@ -964,7 +1105,7 @@ VIEWS.etabs = function () {
       ${roles.map(r => `<td>${peopleCell(e._roles[r]) || '<span class="muted small">—</span>'}</td>`).join('')}
       <td>${e._manual.map(m => `<div class="small"><span class="dot d-info"></span>${esc((m.prenom + ' ' + (m.nom || '').toUpperCase()).trim() || m.email)}</div>`).join('')}</td></tr>`).join('')
       : `<tr><td colspan="${9 + roles.length}" class="empty">Aucun établissement ne correspond.</td></tr>`;
-    $$('#etbl tbody tr[data-uai]').forEach(tr => tr.onclick = () => openEtab(tr.dataset.uai, draw));
+    $$('#etbl tbody tr[data-uai]').forEach(tr => tr.onclick = () => openFiche(tr.dataset.uai));
   };
   $('#eq').oninput = e => { s.q = e.target.value; draw(); };
   $('#edep').onchange = e => { s.dep = e.target.value; s.bassin = ''; VIEWS.etabs(); };
@@ -991,7 +1132,7 @@ VIEWS.etabs = function () {
 };
 
 /* ---------- fiche établissement ---------- */
-function modal(html, onReady) {
+function modal(html, onReady, libre) {
   const bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal">${html}</div>`;
   document.body.appendChild(bg);
@@ -1001,6 +1142,8 @@ function modal(html, onReady) {
   bg.addEventListener('mousedown', e => { if (e.target === bg) close(); });
   $$('[data-close]', bg).forEach(b => b.onclick = close);
   onReady && onReady(bg, close);
+  // sans droit d'écriture, les anciennes fenêtres s'ouvrent en consultation ; les formulaires du réseau (« libre ») restent actifs
+  if (!peutEcrire() && !libre && $('footer .primary, footer .danger', bg) && !$('#cpa', bg)) { $$('footer .primary, footer .danger', bg).forEach(b => b.remove()); $$('.body input, .body select, .body textarea', bg).forEach(i => i.disabled = true); $$('.body button', bg).forEach(b => { if (b.id !== 'cpy') b.remove(); }); }
   return close;
 }
 function openEtab(uai, after) {
@@ -1247,7 +1390,7 @@ VIEWS.comm = function () {
   const publicSeg = `<div class="card"><h2>Public visé</h2><div class="seg" id="cpub" style="margin-top:8px">
       <button data-v="etab" class="${c.public === 'etab' ? 'on' : ''}">Établissements et leurs référent·es</button>
       <button data-v="deps" class="${c.public === 'deps' ? 'on' : ''}">Référent·es départementaux</button>
-      <button data-v="trainers" class="${c.public === 'trainers' ? 'on' : ''}">Formatrices et formateurs</button></div></div>`;
+      ${academique() ? `<button data-v="trainers" class="${c.public === 'trainers' ? 'on' : ''}">Formatrices et formateurs</button>` : ''}</div></div>`;
   const outCard = `<div class="card">
       <div class="row"><h2 style="margin:0">Adresses</h2><div class="spacer"></div><span id="csum" class="small muted"></span></div>
       <div class="row" style="margin:12px 0">
@@ -1579,7 +1722,7 @@ function labelEtat(l) {
 }
 const labelEtatBadge = l => { const k = labelEtat(l), v = LABEL_SUITE[k] || LABEL_ETATS[k] || [k, 'b-grey']; return `<span class="badge ${v[1]}">${esc(v[0])}</span>`; };
 const LABEL_ETATS = {'en cours': ['En cours', 'b-ok'], 'remplacé': ['Remplacé (nouveau dossier)', 'b-grey'], 'expiré': ['Plus de label', 'b-bad']};
-const CAND_ETATS = ['Déposée', 'En instruction', 'Labellisé', 'Refusée', 'Abandonnée'];
+const CAND_ETATS = ['Brouillon', 'Déposée', 'En instruction', 'Labellisé', 'Refusée', 'Abandonnée'];
 function delRec(coll, id) {
   delete db[coll][id];
   db.meta.deleted = db.meta.deleted || {};
@@ -1590,6 +1733,7 @@ function ensureModules(D) {
   D.meta.deleted = D.meta.deleted || {};
   if (D.meta.deletedManual) { D.meta.deleted.manual = [...new Set([...(D.meta.deleted.manual || []), ...D.meta.deletedManual])]; delete D.meta.deletedManual; }
   D.sessions = D.sessions || {}; D.version = 2;
+  ['confs', 'resas', 'reperages', 'actions'].forEach(k => D[k] = D[k] || {});
   ensureTypes(D); ensureV5(D);
 }
 function indexModules() {
@@ -1840,7 +1984,8 @@ const DEFAULT_ORGS = ['PRAF EFG', 'PRAF DRAEAC'];
 const MODES = ['Présentiel', 'Distanciel'];
 const liaisonsOf = x => x.liaisons || (x.lec ? ['ec'] : []);
 const listeOf = k => ((db.listes || {})[k] || []);
-const etabNom = u => u && db.etabs[u] ? db.etabs[u].nom : '';
+let NOMS = {};
+const etabNom = u => u ? (db.etabs[u] ? db.etabs[u].nom : NOMS[u] || '') : '';
 /* lieu affiché d'une session : lieu choisi, sinon l'établissement demandeur (FIL) */
 const lieuTxt = x => etabNom(x.lieuUai) || x.lieu || etabNom(x.uai) || (x.format === 'Distanciel' ? 'À distance' : '');
 const fmtJour = d => { const m = String(d || '').match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || ''); };
@@ -2450,38 +2595,83 @@ function paramsAcces() {
     <div class="card"><h2>Les accès</h2><p class="small" style="margin:0">${Object.values(ROLES_ACCES).map(([n, d]) => `<b>${n}</b> : ${d}.`).join('<br>')}</p></div>
   </div>
   ${pil ? `<div class="card"><div class="row"><h2 style="margin:0">Personnes autorisées</h2><div class="spacer"></div><button class="btn" id="paC">Copier les adresses</button><button class="btn primary" id="paA">+ Ajouter une personne</button></div>
-    <p class="hint">Il faut aussi inviter chaque adresse dans Grist : icône de partage du document, « Gérer les utilisateurs », rôle « Éditeur » (ou « Lecteur » pour un accès en lecture seule).</p>
+    <p class="hint">Il faut aussi inviter chaque adresse dans Grist : icône de partage du document, « Gérer les utilisateurs », rôle « Éditeur » (ou « Lecteur » pour un accès en lecture seule). Un accès limité a aussi besoin du rôle « Éditeur » pour réserver, candidater ou répondre.</p>
     <div class="tbl-wrap"><table><thead><tr><th class="nosort">Nom</th><th class="nosort">Adresse de connexion à Grist</th><th class="nosort">Accès</th><th class="nosort"></th></tr></thead><tbody>
-    ${L.map(a => `<tr><td><b>${esc(a.Nom)}</b>${normMail(a.Email) === ME.email ? ' <span class="small muted">(vous)</span>' : ''}</td><td>${esc(a.Email)}</td><td>${roleBadge(a.Role)}</td><td style="text-align:right"><button class="btn small" data-acc="${a.id}">Modifier</button></td></tr>`).join('')}</tbody></table></div>
-    ${PROPRIO && REGLES_OK ? `<p class="small muted" style="margin-top:12px">Règles d'accès en place. <button class="btn small" id="pr2">Les reposer</button></p>` : ''}</div>` : ''}`;
+    ${L.map(a => `<tr><td><b>${esc(a.Nom)}</b>${normMail(a.Email) === ME.email ? ' <span class="small muted">(vous)</span>' : ''}</td><td>${esc(a.Email)}</td><td>${roleBadge(a.Role)}${a.Role === 'Reseau' ? `<div class="small muted">${esc(resumeProfils(a))}</div>` : ''}</td><td style="text-align:right"><button class="btn small" data-acc="${a.id}">Modifier</button></td></tr>`).join('')}</tbody></table></div>
+    ${PROPRIO && REGLES_OK ? `<p class="small muted" style="margin-top:12px">Règles d'accès en place. <button class="btn small" id="pr2">Les reposer</button></p>` : ''}</div>${PROPRIO ? pagesHTML() : ''}` : ''}`;
   if (!pil) return;
   const poser = async () => { try { await installerRegles(); await identifier(); toast("Règles d'accès en place"); VIEWS.params(); } catch (e) { uiAlert('Grist a refusé : ' + (e.message || e)); } };
   ['#pr1', '#pr2'].forEach(q => { const b = $(q); if (b) b.onclick = poser; });
+  lierPages();
   $('#paC').onclick = () => copyText(ACCES.map(a => a.Email).join('\n'));
   $('#paA').onclick = () => editAcces(null);
   $$('[data-acc]').forEach(b => b.onclick = () => editAcces(ACCES.find(a => a.id === +b.dataset.acc)));
 }
+const resumeProfils = a => String(a.Profils || '').split(';').filter(p => PROFILS[p]).map(p => PROFILS[p][0] + (p === 'Departement' ? ` (${a.Departement || 'département à préciser'})` : p === 'Etablissement' ? ` (${etabNom(a.UAI) || a.UAI || 'établissement à préciser'})` : p === 'Formateur' && !a.Formateur ? ' (fiche introuvable)' : '')).join(' · ') || 'aucun profil';
+const ficheFormateur = mail => Object.values(db.trainers).find(t => [t.email, t._mail].some(m => m && normMail(m) === mail));
 function editAcces(a) {
-  const moi = a && normMail(a.Email) === ME.email;
+  const moi = a && normMail(a.Email) === ME.email, pr = String(a ? a.Profils || '' : '').split(';');
   modal(`<header><h3>${a ? 'Modifier un accès' : 'Ajouter une personne'}</h3><button class="x" data-close>×</button></header>
     <div class="body"><div class="form-grid">
       <label class="f">Nom<input type="text" id="aN" value="${esc(a ? a.Nom : '')}"></label>
       <label class="f">Adresse de connexion à Grist<input type="email" id="aE" value="${esc(a ? a.Email : '')}" ${a ? 'disabled' : ''}></label>
-      <label class="f">Accès<select id="aR" ${moi ? 'disabled' : ''}>${Object.entries(ROLES_ACCES).map(([k, [n]]) => `<option value="${k}" ${(a ? a.Role : 'Edition') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <label class="f">Accès<select id="aR" ${moi ? 'disabled' : ''}>${Object.entries(ROLES_ACCES).map(([k, [n]]) => `<option value="${k}" ${(a ? a.Role : 'Reseau') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <p class="small muted" id="aX"></p>
+      <div id="aP"><div class="section-t">Profils (plusieurs possibles)</div>
+        ${Object.entries(PROFILS).map(([k, [n, d]]) => `<label class="ck"><input type="checkbox" data-pr="${k}" ${pr.includes(k) ? 'checked' : ''}><span><b>${n}</b> : ${d}</span></label>`).join('')}
+        <div class="form-grid" style="margin-top:10px">
+          <label class="f" id="aDl">Département suivi<select id="aDe">${opt(DEPS, a ? a.Departement : '', 'Choisir…')}</select></label>
+          <label class="f" id="aUl">Établissement${etabPickerHTML('aU', a ? a.UAI : '')}</label></div></div>
       <div id="aM" class="small" style="color:var(--bad);min-height:18px;margin-top:8px"></div></div>
     <footer>${a && !moi ? '<button class="btn danger" id="aD">Retirer</button><div class="spacer"></div>' : ''}<button class="btn" data-close>Annuler</button><button class="btn primary" id="aS">Enregistrer</button></footer>`,
   (bg, close) => {
-    const agir = async (actions, msg) => { try { await gapi.applyUserActions(actions); await identifier(); close(); toast(msg); VIEWS.params(); } catch (e) { $('#aM', bg).textContent = 'Grist a refusé : ' + (e.message || e); } };
+    const coche = k => $(`[data-pr="${k}"]`, bg).checked;
+    const maj = () => { const r = $('#aR', bg).value; $('#aX', bg).textContent = 'Peut ' + ROLES_ACCES[r][1] + '.'; $('#aP', bg).style.display = r === 'Reseau' ? '' : 'none';
+      $('#aDl', bg).style.display = coche('Departement') ? '' : 'none'; $('#aUl', bg).style.display = coche('Etablissement') ? '' : 'none'; };
+    $('#aR', bg).onchange = maj; $$('[data-pr]', bg).forEach(i => i.onchange = maj); maj();
+    const dire = t => { $('#aM', bg).textContent = t; };
+    const agir = async (actions, msg) => { try { await gapi.applyUserActions(actions); await identifier(); close(); toast(msg); VIEWS.params(); } catch (e) { dire('Grist a refusé : ' + (e.message || e)); } };
     $('#aS', bg).onclick = () => {
       const Nom = $('#aN', bg).value.trim(), Role = $('#aR', bg).value, Email = normMail($('#aE', bg).value);
-      if (a) return agir([['UpdateRecord', T_ACCES, a.id, {Nom, Role}]], 'Accès modifié');
-      if (!okMail(Email)) { $('#aM', bg).textContent = 'Indiquez une adresse valide.'; return; }
-      if (ACCES.some(x => normMail(x.Email) === Email)) { $('#aM', bg).textContent = 'Cette adresse a déjà un accès.'; return; }
-      agir([['AddRecord', T_ACCES, null, {Email, Nom, Role}], ['AddRecord', T_MOI, null, {Email}]], 'Accès ajouté');
+      const rec = {Nom, Role, Profils: '', Departement: '', UAI: '', Dep_UAI: '', Formateur: ''};
+      if (!okMail(Email)) return dire('Indiquez une adresse valide.');
+      if (!a && ACCES.some(x => normMail(x.Email) === Email)) return dire('Cette adresse a déjà un accès.');
+      if (Role === 'Reseau') {
+        const L = Object.keys(PROFILS).filter(coche); if (!L.length) return dire('Cochez au moins un profil.');
+        rec.Profils = ';' + L.join(';') + ';';
+        if (L.includes('Departement') && !(rec.Departement = $('#aDe', bg).value)) return dire('Choisissez le département suivi.');
+        if (L.includes('Etablissement')) { rec.UAI = readPick($('#aU', bg).value); if (!rec.UAI) return dire('Choisissez l’établissement dans la liste.'); rec.Dep_UAI = DEP_BY_PREFIX[rec.UAI.slice(0, 3)] || ''; }
+        if (L.includes('Formateur')) { const t = ficheFormateur(Email); if (!t) return dire('Aucune fiche de formateur·rice ne porte cette adresse. Ajoutez-la d’abord dans « Formateurs ».'); rec.Formateur = `"${t.id}"`; }
+      }
+      if (a) return agir([['UpdateRecord', T_ACCES, a.id, rec]], 'Accès modifié');
+      agir([['AddRecord', T_ACCES, null, {Email, ...rec}], ['AddRecord', T_MOI, null, {Email}]], 'Accès ajouté');
     };
     // la ligne de « Moi » peut rester : sans ligne dans « Acces », elle ne donne aucun droit
     const d = $('#aD', bg); if (d) d.onclick = async () => { if (await uiConfirm(`Retirer l'accès de ${a.Nom || a.Email} ? Pensez aussi à retirer la personne dans Grist.`)) agir([['RemoveRecord', T_ACCES, a.id]], 'Accès retiré'); };
   });
+}
+/* ---------- pages du document : une par module, chacune avec sa propre adresse à placer sur le site académique ---------- */
+const PAGES = [['dash', 'Accueil'], ['reseau', 'Réseau'], ['formation', 'Formation'], ['label', 'Labellisation'], ['expo', 'Expoquiz'], ['comm', 'Communication'], ['actions', 'Actions']];
+const pagesHTML = () => `<div class="card"><h2>Pages du portail</h2><p class="hint">Crée dans ce document une page par module. Chaque page a son adresse : c'est elle qu'il faut mettre derrière un bouton du site académique, par exemple « Réserver l'Expoquiz ».</p><button class="btn" id="pgC">Créer les pages manquantes</button></div>`;
+function lierPages() {
+  const b = $('#pgC'); if (!b) return;
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const sec = lignes(await gapi.fetchTable('_grist_Views_section')), base = location.origin + location.pathname;
+      const ici = sec.find(v => (v.options || '').includes(base)) || sec.find(v => v.parentKey === 'custom');
+      if (!ici) throw new Error('page de l’application introuvable');
+      const manque = PAGES.filter(([m]) => m !== 'dash' && !sec.some(v => new RegExp(`\\?module=${m}\\b`).test(v.options || '')));
+      for (const [m, n] of manque) {
+        const r = await gapi.applyUserActions([['CreateViewSection', ici.tableRef, 0, 'custom', null, null]]), {viewRef, sectionRef} = r.retValues[0];
+        const o = deJSON(ici.options, {}), cv = typeof o.customView === 'string' ? deJSON(o.customView, {}) : o.customView || {};
+        const cv2 = {...cv, mode: 'url', url: `${base}?module=${m}`, access: 'full'};
+        await gapi.applyUserActions([['UpdateRecord', '_grist_Views_section', sectionRef, {options: JSON.stringify({...o, customView: JSON.stringify(cv2)}), title: 'Portail EFG'}], ['UpdateRecord', '_grist_Views', viewRef, {name: n}]]);
+      }
+      toast(manque.length ? `${plural(manque.length, 'page')} créée${manque.length > 1 ? 's' : ''}` : 'Toutes les pages existent déjà');
+    } catch (e) { uiAlert('Grist a refusé : ' + (e.message || e)); }
+    b.disabled = false;
+  };
 }
 
 /* ---------------- Labellisation ---------------- */
@@ -2530,7 +2720,7 @@ VIEWS.labels = function () {
       const nr = L.filter(e => renouv(e) === y).length;
       $('#lcount').innerHTML = `${plural(L.length, 'établissement labellisé', 'établissements labellisés')}${nr ? ` · <span class="badge b-warn">⟳ ${nr} à renouveler en ${esc(y)}</span>` : ''}`;
       $('#ltbl').innerHTML = `<thead><tr><th class="nosort">Dép.</th><th class="nosort">Établissement</th><th class="nosort">Type</th><th class="nosort">Label</th><th class="nosort">Campagne · validité</th><th class="nosort">Correspondant·e EFG</th></tr></thead><tbody>${L.map(e => `<tr class="click" data-uai="${e.uai}" ${renouv(e) === y ? 'style="background:#fff8ec"' : ''}><td class="small">${esc(e.dep)}</td><td>${etabCell(e.uai)}</td><td class="small">${isLP(e) ? 'LP' : esc(e.type)} ${esc(e.statut.toLowerCase())}</td><td>${lvlBadge(e._label.niveau)}</td><td class="small">${esc(e._label.campagne)}<div>${renBadge(e)}</div></td><td>${peopleCell(e._roles.corres_efg) || '<span class="muted small">—</span>'}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Aucun établissement.</td></tr>'}</tbody>`;
-      $$('#ltbl [data-uai]').forEach(tr => tr.onclick = () => openEtab(tr.dataset.uai, draw));
+      $$('#ltbl [data-uai]').forEach(tr => tr.onclick = () => openFiche(tr.dataset.uai));
     };
     $('#lbtns').innerHTML = `<button class="btn" id="lexp">Exporter (Excel)</button><button class="btn" id="lmail">Écrire à ces établissements</button><button class="btn primary" id="ladd">+ Ajouter un label</button>`;
     $('#lexp').onclick = () => download(`labels_EFG_${IX.today}.csv`, toCSV([['UAI', 'Établissement', 'Commune', 'Département', 'Type', 'Statut', 'Niveau', 'Campagne', 'Année de renouvellement', 'Mél établissement'], ...rows().map(e => [e.uai, e.nom, e.commune, e.dep, isLP(e) ? 'LP' : e.type, e.statut, e._label.niveau, e._label.campagne, renouv(e), e.mail])]), 'text/csv;charset=utf-8');
@@ -2656,6 +2846,332 @@ function editCand(id, after, uai) {
     };
     const d = $('#cdel', bg); if (d) d.onclick = async () => { if (await uiConfirm('Supprimer cette candidature ?')) { delRec('cands', id); save(); close(); after && after(); } };
   });
+}
+
+/* =====================================================================
+   PORTAIL — modules partagés avec le réseau : accueil par profil, fiche établissement à 360°,
+   confirmation des référents, Expoquiz, candidature au label, repérage, offre de formation, actions.
+   Ces écrans écrivent directement leur ligne dans Grist : un accès limité n'envoie que ce qu'il a le droit d'écrire.
+   ===================================================================== */
+async function ecrire(k, id, rec, msg) {
+  const def = TABLES[k], plein = toRow(def, id, rec), row = {};
+  Object.keys(rec).forEach(f => { if (def.cols[f]) row[def.cols[f][0]] = plein[def.cols[f][0]]; });
+  try {
+    await gapi.applyUserActions([ROWS[k][id] ? ['UpdateRecord', def.table, ROWS[k][id], row] : ['AddRecord', def.table, null, {Cle: id, ...row}]]);
+  } catch (e) { uiAlert("Grist n'a pas enregistré : " + (/access|denied|blocked/i.test(e.message || e) ? 'votre accès ne permet pas cette modification.' : (e.message || e))); return false; }
+  await tirer(true); toast(msg || 'Enregistré'); return true;
+}
+const etabsTries = () => Object.values(db.etabs).filter(e => !/^Section/.test(e.nom));
+const monEtab = () => db.etabs[ME.uai];
+const depPilote = () => academique() ? '' : aLeProfil('Departement') ? ME.dep : '';
+const titreModule = (t, d, droite = '') => `<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0;font-size:19px">${t}</h2><div class="muted small">${d}</div></div><div class="spacer"></div>${droite}</div>`;
+const champ = (l, html) => `<label class="f">${l}${html}</label>`;
+
+/* ---------- accueil ---------- */
+const TUILES = {
+  monetab: ['Mon établissement', 'Référent·e, label, formations, actions'], etabs: ['Réseau et territoires', 'Établissements et personnes'], confirm: ['Confirmer les référents', 'Qui a répondu, qui relancer'],
+  maform: ['Ma fiche', 'Mes coordonnées et mes sessions'], trainers: ['Formateurs', 'Vivier, vœux, sessions'], reperage: ['Repérer un formateur', 'Proposer une personne pour le vivier'],
+  offre: ['Offre de formation', 'Les formations de l’année'], labels: ['Labellisation', 'Candidatures et renouvellements'], moncand: ['Candidater au label', 'Mon dossier et son avancement'],
+  expo: ['Expoquiz', 'Disponibilités et réservations'], comm: ['Communication', 'Écrire au bon public'], actions: ['Actions et partenariats', 'Partager une initiative']
+};
+const tuilesHTML = () => `<div class="grid tuiles" style="margin-top:18px">${modulesOuverts().filter(m => TUILES[m]).map(m => `<button class="tuile" data-tuile="${m}"><b>${TUILES[m][0]}</b><span>${TUILES[m][1]}</span></button>`).join('')}</div>`;
+const lierTuiles = () => $$('[data-tuile]').forEach(b => b.onclick = () => go(b.dataset.tuile));
+function bandeauAFaire() {
+  const y = state.annee, L = [];
+  const n = (k, f) => Object.values(db[k]).filter(f).length, li = (c, t, m) => { if (c) L.push(`<a href="#" data-tuile="${m}">${plural(c, t[0], t[1])}</a>`); };
+  li(n('resas', r => r.etat === 'Demandée'), ['réservation Expoquiz à valider', 'réservations Expoquiz à valider'], 'expo');
+  li(n('cands', c => c.etat === 'Déposée' && c.par), ['candidature au label à instruire', 'candidatures au label à instruire'], 'labels');
+  li(n('reperages', r => r.etat === 'Proposé'), ['personne proposée pour le vivier', 'personnes proposées pour le vivier'], 'reperage');
+  li(n('actions', a => a.publication === 'Proposée'), ['action à relire', 'actions à relire'], 'actions');
+  li(aIntegrer(y).length, ['nom de référent·e à reporter', 'noms de référent·es à reporter'], 'confirm');
+  return (PROPRIO && !REGLES_OK ? `<div class="warnbox" style="margin-bottom:14px"><b>Dernière étape de la mise à jour :</b> posez les nouvelles règles d'accès dans <a href="#" data-tuile="params">Paramètres</a> avant d'inviter qui que ce soit.</div>` : '') + (L.length ? `<div class="note" style="margin-bottom:14px"><b>Reçu du réseau :</b> ${L.join(' · ')}</div>` : '');
+}
+function accueilReseau() {
+  const e = monEtab(), roles = ME.profils.map(p => PROFILS[p][0]).join(', ');
+  $('#view').innerHTML = `<div class="card"><h2 style="font-size:19px">Bonjour ${esc(ME.nom)}</h2>
+    <p class="muted" style="margin:0">${esc(roles || 'Aucun profil n’est encore ouvert pour vous.')}${aLeProfil('Departement') ? ' · ' + esc(ME.dep) : ''}${e ? ' · ' + esc(etabLabel(e)) : ''}</p></div>
+    ${tuilesHTML()}<div id="indic"></div>`;
+  lierTuiles();
+  if (aLeProfil('Departement')) afficherIndicateurs();
+}
+async function afficherIndicateurs() {
+  const L = (await lire(T_INDIC)).sort((a, b) => cmp(a.Departement, b.Departement)), pct = (a, n) => n ? Math.round(100 * a / n) + ' %' : '—';
+  if (!$('#indic') || !L.length) return;
+  $('#indic').innerHTML = `<div class="card" style="margin-top:18px"><h2>Mon département et les autres</h2><p class="hint">Totaux par département, sans nom ni adresse.</p>
+    <table><thead><tr><th class="nosort">Département</th><th class="nosort num">Établissements</th><th class="nosort num">Correspondant·e EFG déclaré·e</th><th class="nosort num">Réponse reçue cette année</th><th class="nosort num">Labellisés</th></tr></thead>
+    <tbody>${L.map(x => `<tr ${x.Departement === ME.dep ? 'style="background:var(--violet-pale);font-weight:700"' : ''}><td>${esc(x.Departement)}</td><td class="num">${x.Etablissements}</td><td class="num">${x.Avec_correspondant} (${pct(x.Avec_correspondant, x.Etablissements)})</td><td class="num">${x.Confirmes}</td><td class="num">${x.Labellises} (${pct(x.Labellises, x.Etablissements)})</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- confirmation annuelle des référents ---------- */
+const REPONSES_CONF = {'Confirmé': ['Confirmé·e', 'b-ok'], 'Nouveau nom': ['Nouveau nom', 'b-info'], 'Personne': ['Personne de désigné', 'b-bad']};
+const confDe = (uai, y) => Object.values(db.confs).filter(c => c.uai === uai && c.annee === y).sort((a, b) => cmp(b.date, a.date))[0];
+const contactsDe = e => uniqBy([...Object.values(e._roles).flatMap(r => r.act.map(h => { const p = personOf(h); return {nom: p.nom, prenom: p.prenom, email: p.email, role: db.roles[h.role]?.label || h.role}; })),
+  ...e._manual.map(m => ({nom: m.nom, prenom: m.prenom, email: m.email, role: 'Contact complémentaire'}))], c => normMail(c.email) || c.nom);
+function situation(e, y) {
+  const c = confDe(e.uai, y);
+  if (c) return {k: c.reponse, badge: REPONSES_CONF[c.reponse] || [c.reponse, 'b-grey'], c};
+  return contactsDe(e).length ? {k: 'aconfirmer', badge: ['À confirmer', 'b-warn']} : {k: 'sans', badge: ['Aucun contact', 'b-grey']};
+}
+// réponses avec un nom qui n'est pas encore dans les contacts de l'établissement
+const aIntegrer = y => etabsTries().map(e => [e, confDe(e.uai, y)]).filter(([e, c]) => c && c.reponse === 'Nouveau nom' && c.email && !contactsDe(e).some(p => normMail(p.email) === normMail(c.email)));
+function repondreConf(uai) {
+  const e = db.etabs[uai], y = schoolYear(todayISO()), L = contactsDe(e), c = confDe(uai, y) || {};
+  modal(`<header><div><h3>Référent·e égalité filles-garçons ${esc(y)}</h3><div class="small muted">${esc(etabLabel(e))}</div></div><button class="x" data-close>×</button></header>
+    <div class="body">
+      ${L.map((p, i) => `<label class="ck"><input type="radio" name="cf" value="${i}"><span>C'est toujours <b>${esc(fullName(p))}</b> <span class="muted small">${esc(p.email)} · ${esc(p.role)}</span></span></label>`).join('')}
+      <label class="ck"><input type="radio" name="cf" value="autre"><span>${L.length ? 'C’est une autre personne' : 'Indiquer la personne'}</span></label>
+      <label class="ck"><input type="radio" name="cf" value="non"><span>Personne n'est désigné pour l'instant</span></label>
+      <div id="cfN" class="form-grid" style="margin-top:12px;display:none">${champ('Prénom', `<input type="text" id="cfp" value="${esc(c.prenom || '')}">`)}${champ('Nom', `<input type="text" id="cfn" value="${esc(c.nom || '')}">`)}
+        ${champ('Adresse académique', `<input type="email" id="cfe" value="${esc(c.email || '')}">`)}${champ('Fonction', `<input type="text" id="cff" placeholder="CPE, infirmière, professeur·e…" value="${esc(c.fonction || '')}">`)}</div>
+      <label class="f" style="margin-top:12px">Message à l'équipe académique (facultatif)<textarea id="cfm" rows="2"></textarea></label></div>
+    <footer><button class="btn" data-close>Annuler</button><button class="btn primary" id="cfs">Envoyer la réponse</button></footer>`,
+  (bg, close) => {
+    const v = () => ($('[name=cf]:checked', bg) || {}).value;
+    $$('[name=cf]', bg).forEach(i => i.onchange = () => { $('#cfN', bg).style.display = v() === 'autre' ? '' : 'none'; });
+    $('#cfs', bg).onclick = async () => {
+      if (v() === undefined) return uiAlert('Choisissez une réponse.');
+      const rec = {uai, dep: e.dep, annee: y, message: $('#cfm', bg).value.trim(), par: ME.email, date: nowStamp()};
+      if (v() === 'non') Object.assign(rec, {reponse: 'Personne'});
+      else if (v() === 'autre') {
+        Object.assign(rec, {reponse: 'Nouveau nom', prenom: $('#cfp', bg).value.trim(), nom: $('#cfn', bg).value.trim(), email: $('#cfe', bg).value.trim(), fonction: $('#cff', bg).value.trim()});
+        if (!rec.nom || !okMail(rec.email)) return uiAlert('Indiquez le nom et une adresse valide.');
+      } else { const p = L[+v()]; Object.assign(rec, {reponse: 'Confirmé', nom: p.nom, prenom: p.prenom, email: p.email}); }
+      if (await ecrire('confs', uid('cf'), rec, 'Réponse enregistrée')) close();
+    };
+  }, true);
+}
+VIEWS.confirm = function () {
+  const y = schoolYear(todayISO()), s = state.confirm = state.confirm || {sit: '', dep: ''}, peut = peutEcrire() || aLeProfil('Departement');
+  const E = etabsTries().filter(e => !depPilote() || e.dep === depPilote()).map(e => ({e, s: situation(e, y)}));
+  const K = [['Confirmé', 'Confirmés'], ['Nouveau nom', 'Nouveaux noms'], ['Personne', 'Sans personne désignée'], ['aconfirmer', 'À confirmer'], ['sans', 'Aucun contact connu']];
+  const nb = (L, k) => L.filter(x => x.s.k === k).length, sel = E.filter(x => (!s.sit || x.s.k === s.sit) && (!s.dep || x.e.dep === s.dep));
+  const manq = aIntegrer(y);
+  $('#view').innerHTML = titreModule('Confirmation des référents ' + esc(y), 'Une fois par an, chaque établissement confirme son ou sa référent·e, donne un autre nom, ou signale que personne n’est désigné.') + `
+    ${manq.length && peutEcrire() ? `<div class="note" style="margin-bottom:14px">${plural(manq.length, 'nouveau nom', 'nouveaux noms')} à reporter dans les contacts des établissements. <button class="btn small primary" id="cfI">Tout reporter</button></div>` : ''}
+    <div class="grid kpis">${K.map(([k, l]) => `<div class="kpi click ${s.sit === k ? 'vio' : ''}" data-sit="${k}"><div class="v">${nb(E, k)}</div><div class="l">${l}</div></div>`).join('')}</div>
+    <div class="card" style="margin-top:18px"><div class="filters">${depPilote() ? '' : champ('Département', `<select id="cfd">${opt(DEPS, s.dep)}</select>`)}
+      <span class="small muted">${plural(sel.length, 'établissement')}${s.sit ? ' · <a href="#" id="cfx">tout afficher</a>' : ''}</span><div class="spacer"></div>
+      <button class="btn" id="cfR">Adresses des établissements sans réponse</button></div>
+      <div class="tbl-wrap"><table><thead><tr><th class="nosort">Établissement</th><th class="nosort">Département</th><th class="nosort">Personne connue</th><th class="nosort">Situation</th><th class="nosort"></th></tr></thead><tbody>
+      ${sel.sort((a, b) => cmp(a.e.dep + a.e.nom, b.e.dep + b.e.nom)).map(({e, s}) => `<tr><td><a href="#" data-fiche="${e.uai}"><b>${esc(e.nom)}</b></a><div class="small muted">${esc(e.commune)}</div></td><td>${esc(e.dep)}</td>
+        <td class="small">${s.c && s.c.nom ? esc(fullName(s.c)) : contactsDe(e).map(p => esc(fullName(p))).join('<br>') || '—'}</td><td><span class="badge ${s.badge[1]}">${s.badge[0]}</span></td>
+        <td style="text-align:right">${peut ? `<button class="btn small" data-conf="${e.uai}">${s.c ? 'Modifier' : 'Répondre pour lui'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+  $$('[data-sit]').forEach(k => k.onclick = () => { s.sit = s.sit === k.dataset.sit ? '' : k.dataset.sit; VIEWS.confirm(); });
+  const x = $('#cfx'); if (x) x.onclick = ev => { ev.preventDefault(); s.sit = ''; VIEWS.confirm(); };
+  const d = $('#cfd'); if (d) d.onchange = () => { s.dep = d.value; VIEWS.confirm(); };
+  $('#cfR').onclick = () => openAddressModal('Établissements sans réponse' + (s.dep ? ' · ' + s.dep : ''), E.filter(x => !x.s.c && (!s.dep || x.e.dep === s.dep)).map(x => x.e.mail).filter(Boolean));
+  $$('[data-conf]').forEach(b => b.onclick = () => repondreConf(b.dataset.conf)); lierFiches();
+  const i = $('#cfI'); if (i) i.onclick = () => {
+    manq.forEach(([e, c]) => { const id = uid('m'); db.manual[id] = {id, uai: e.uai, nom: c.nom, prenom: c.prenom, email: c.email, fonction: c.fonction, source: 'Confirmation ' + y, note: '', actif: true, updatedAt: nowStamp()}; });
+    save(); toast('Contacts mis à jour'); VIEWS.confirm();
+  };
+};
+
+/* ---------- fiche établissement à 360° ---------- */
+const lierFiches = () => $$('[data-fiche]').forEach(a => a.onclick = ev => { ev.preventDefault(); openFiche(a.dataset.fiche); });
+function openFiche(uai) { state.fiche = {uai, retour: current === 'fiche' ? (state.fiche || {}).retour : current}; current = 'fiche'; renderNav(); VIEWS.fiche(); window.scrollTo(0, 0); }
+const echeance = l => { const a = +String(l.campagne || '').slice(0, 4); return a ? `${a + 3}-${a + 4}` : ''; };
+VIEWS.fiche = () => ficheEtab(state.fiche.uai, state.fiche.retour);
+VIEWS.monetab = () => monEtab() ? ficheEtab(ME.uai) : ($('#view').innerHTML = '<div class="card">Votre accès n’est rattaché à aucun établissement.</div>');
+function ficheEtab(uai, retour) {
+  const e = db.etabs[uai]; if (!e) return go('dash');
+  const y = schoolYear(todayISO()), sit = situation(e, y), C = contactsDe(e), mien = aLeProfil('Etablissement') && ME.uai === uai;
+  const S = Object.values(db.sessions).filter(x => x.uai === uai || x.lieuUai === uai).sort((a, b) => cmp(b.annee, a.annee));
+  const R = Object.values(db.resas).filter(r => r.uai === uai && r.etat !== 'Refusée').sort((a, b) => cmp(b.debut, a.debut));
+  const A = Object.values(db.actions).filter(a => a.uai === uai).sort((a, b) => cmp(b.date, a.date)), K = (IX.candsByUai[uai] || []).slice().sort((a, b) => cmp(b.campagne, a.campagne)), LB = (IX.labelsByUai[uai] || []).slice().sort((a, b) => cmp(b.campagne, a.campagne));
+  const refDep = Object.values(db.depRefs).filter(r => r.dep === e.dep), an = refDep.map(r => r.annee).sort().at(-1);
+  const kpi = (cls, v, l) => `<div class="kpi ${cls}"><div class="v" style="font-size:19px">${v}</div><div class="l">${l}</div></div>`, vide = t => `<div class="muted small">${t}</div>`;
+  const carte = (t, html, bouton = '') => `<div class="card"><div class="row"><h2 style="margin:0">${t}</h2><div class="spacer"></div>${bouton}</div><div style="margin-top:10px">${html}</div></div>`;
+  $('#view').innerHTML = `${retour ? '<button class="btn small" id="fR" style="margin-bottom:12px">← Retour</button>' : ''}
+    ${titreModule(esc(e.nom), `${uai} · ${esc(e.type)} ${esc(String(e.statut).toLowerCase())} · ${esc(e.commune)} · ${esc(e.dep)}${e.bassin ? ' · bassin ' + esc(e.bassin) : ''}`, `${e.mail && !mien ? `<a class="btn" href="mailto:${esc(e.mail)}">Écrire à l'établissement</a>` : ''}${peutEcrire() ? '<button class="btn" id="fM">Modifier la fiche</button>' : ''}`)}
+    <div class="grid kpis" style="margin-bottom:18px">
+      ${kpi(sit.k === 'Confirmé' || sit.k === 'Nouveau nom' ? 'ok' : sit.k === 'aconfirmer' ? 'warn' : 'bad', sit.badge[0], 'référent·e EFG ' + esc(y))}
+      ${kpi('vio', e._label ? 'Niveau ' + e._label.niveau : 'Pas de label', e._label && echeance(e._label) ? 'à renouveler en ' + echeance(e._label) : 'labellisation')}
+      ${kpi('vio', S.length, S.length > 1 ? 'formations' : 'formation')}${kpi('vio', R.filter(r => r.etat === 'Validée').length, 'réservation(s) de l’Expoquiz')}${kpi('vio', A.length, A.length > 1 ? 'actions' : 'action')}</div>
+    <div class="two-col">
+      ${carte('Réseau', `${C.map(p => `<div style="padding:4px 0"><b>${esc(fullName(p))}</b> <span class="small muted">${esc(p.role)}</span><br><a class="small" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>`).join('') || vide('Aucune personne active connue.')}
+        ${sit.c ? `<p class="small muted">Réponse du ${fmtD(sit.c.date)} : ${esc(sit.badge[0])}${sit.c.nom ? ', ' + esc(fullName(sit.c)) : ''}.</p>` : ''}
+        ${an ? `<div class="section-t">Référent·es du département</div>${refDep.filter(r => r.annee === an).map(r => `<div class="small">${esc(fullName(r))} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></div>`).join('')}` : ''}`,
+        mien || peutEcrire() || (aLeProfil('Departement') && e.dep === ME.dep) ? `<button class="btn small" id="fC">${sit.c ? 'Modifier la réponse' : 'Confirmer le ou la référent·e'}</button>` : '')}
+      ${carte('Labellisation', [...LB.map(l => `<div style="padding:3px 0">${lvlBadge(l.niveau)} <span class="small">campagne ${esc(l.campagne)}</span> ${labelEtatBadge(l)}</div>`), ...K.map(c => `<div style="padding:3px 0" class="small"><b>Candidature ${esc(c.campagne)}</b> niveau ${esc(c.niveau)} <span class="badge b-info">${esc(c.etat)}</span>${c.par && !mien ? ` <a href="#" data-dossier="${c.id}">voir le dossier</a>` : ''}</div>`)].join('') || vide('Aucun label ni candidature.'), mien ? '<button class="btn small" id="fL">Candidater</button>' : '')}
+      ${carte('Formation', S.map(x => `<div class="small" style="padding:3px 0"><b>${esc(x.annee)}</b> ${esc(FT[x.type]?.court || x.type)} · ${esc(x.intitule || x.thematique || '')} <span class="muted">${esc(datesTxt(x))}</span> <span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span></div>`).join('') || vide('Aucune formation enregistrée.'))}
+      ${carte('Expoquiz', R.map(r => `<div class="small" style="padding:3px 0">${fmtD(r.debut)} au ${fmtD(r.fin)} ${etatResa(r)}</div>`).join('') || vide('Aucune réservation.'), mien ? '<button class="btn small" id="fE">Réserver</button>' : '')}
+      ${carte('Actions et partenariats', A.map(a => `<div class="small" style="padding:3px 0"><b>${esc(a.titre)}</b> <span class="muted">${esc((a.themes || []).join(', '))}</span></div>`).join('') || vide('Aucune action partagée.'), mien ? '<button class="btn small" id="fA">Partager une action</button>' : '')}
+      ${academique() && (IX.trainersByUai[uai] || []).length ? carte('Formatrices et formateurs de l’établissement', IX.trainersByUai[uai].map(t => `<div class="small">${esc(t.prenom)} ${esc(t.nom)} · ${esc(t.fonction)}</div>`).join('')) : ''}
+    </div>${academique() && e.note ? carte('Note', `<div style="white-space:pre-line">${esc(e.note)}</div>`) : ''}`;
+  const on = (q, f) => { const b = $(q); if (b) b.onclick = f; };
+  on('#fR', () => go(retour)); on('#fM', () => openEtab(uai, () => VIEWS[current]())); on('#fC', () => repondreConf(uai)); on('#fL', () => go('moncand')); on('#fE', () => go('expo')); on('#fA', () => editAction(null));
+  $$('[data-dossier]').forEach(a => a.onclick = ev => { ev.preventDefault(); voirDossier(a.dataset.dossier); });
+}
+
+/* ---------- Expoquiz : une exposition par département, réservée à la semaine ---------- */
+const RESA_CLS = {'Demandée': 'b-warn', 'Validée': 'b-ok', 'Refusée': 'b-bad', 'Annulée': 'b-grey', 'Indisponible': 'b-grey'};
+const etatResa = r => `<span class="badge ${RESA_CLS[r.etat] || 'b-grey'}">${esc(r.etat)}</span>`;
+const prend = r => ['Demandée', 'Validée', 'Indisponible'].includes(r.etat);
+const lundi = iso => { const j = (new Date(iso + 'T12:00:00').getDay() + 6) % 7; return addDays(iso, -j); };
+VIEWS.expo = function () {
+  const s = state.expo = state.expo || {de: lundi(todayISO())}, gere = peutEcrire(), e = aLeProfil('Etablissement') ? monEtab() : null;
+  const D = e ? [e.dep] : depPilote() ? [depPilote()] : DEPS, W = Array.from({length: 14}, (_, i) => addDays(s.de, 7 * i)), R = Object.values(db.resas);
+  const occ = (d, w) => R.find(r => r.expo === d && prend(r) && r.debut <= addDays(w, 6) && r.fin >= w);
+  const liste = R.filter(r => (e ? r.uai === e.uai : D.includes(r.expo)) && r.etat !== 'Indisponible' && (r.etat === 'Demandée' || r.fin >= addDays(todayISO(), -200))).sort((a, b) => (b.etat === 'Demandée') - (a.etat === 'Demandée') || cmp(b.debut, a.debut));
+  $('#view').innerHTML = titreModule('Expoquiz égalité filles-garçons', e ? 'Choisissez une semaine libre : votre demande est envoyée à la chargée de mission, qui la valide.' : 'Une exposition par département, réservée à la semaine.') + `
+    <div class="card"><div class="row" style="margin-bottom:10px"><button class="btn small" id="xP">← Avant</button><button class="btn small" id="xA">Aujourd'hui</button><button class="btn small" id="xS">Après →</button></div>
+      <table class="cal"><thead><tr><th class="nosort">Semaine du</th>${D.map(d => `<th class="nosort" style="text-align:center">${esc(d)}</th>`).join('')}</tr></thead><tbody>
+      ${W.map(w => `<tr><td style="text-align:left;white-space:nowrap">${fmtD(w)}</td>${D.map(d => { const r = occ(d, w), passe = addDays(w, 4) < todayISO();
+        return `<td>${r ? `<button class="${RESA_CLS[r.etat]}" ${gere ? `data-resa="${r.id}"` : 'disabled'}>${r.etat === 'Indisponible' ? 'Indisponible' : (r.etat === 'Demandée' ? 'Demandé' : 'Réservé') + (academique() || depPilote() ? ' · ' + esc(etabNom(r.uai)) : r.uai === ME.uai ? ' · vous' : '')}</button>`
+          : passe ? '<span class="muted">—</span>' : `<button style="background:#f3f8f5;color:var(--ok)" ${gere || e ? `data-libre="${w}|${d}"` : 'disabled'}>Libre</button>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="card"><h2>${e ? 'Mes demandes' : 'Demandes et réservations'}</h2>${liste.length ? `<table style="margin-top:8px"><thead><tr><th class="nosort">Établissement</th><th class="nosort">Période</th><th class="nosort">Contact</th><th class="nosort">État</th><th class="nosort"></th></tr></thead><tbody>
+      ${liste.map(r => `<tr><td><b>${esc(etabNom(r.uai) || r.uai)}</b><div class="small muted">${esc(r.expo)}</div></td><td>${fmtD(r.debut)} au ${fmtD(r.fin)}</td><td class="small">${esc(r.contact)}${r.email ? '<br>' + esc(r.email) : ''}</td><td>${etatResa(r)}${r.reponse ? `<div class="small muted">${esc(r.reponse)}</div>` : ''}</td>
+        <td style="text-align:right">${gere ? `<button class="btn small" data-resa="${r.id}">Traiter</button>` : e && ['Demandée', 'Validée'].includes(r.etat) && r.debut > todayISO() ? `<button class="btn small danger" data-annule="${r.id}">Annuler</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="muted small" style="margin-top:8px">Aucune demande pour l’instant.</div>'}</div>`;
+  const bouge = n => { s.de = n ? addDays(s.de, n) : lundi(todayISO()); VIEWS.expo(); };
+  $('#xP').onclick = () => bouge(-70); $('#xS').onclick = () => bouge(70); $('#xA').onclick = () => bouge(0);
+  $$('[data-libre]').forEach(b => b.onclick = () => { const [w, d] = b.dataset.libre.split('|'); editResa(null, {expo: d, debut: w, fin: addDays(w, 4), uai: e ? e.uai : ''}); });
+  $$('[data-resa]').forEach(b => b.onclick = () => editResa(b.dataset.resa));
+  $$('[data-annule]').forEach(b => b.onclick = async () => { if (await uiConfirm('Annuler cette réservation ?')) ecrire('resas', b.dataset.annule, {etat: 'Annulée'}, 'Réservation annulée'); });
+};
+function editResa(id, preset) {
+  const r = id ? db.resas[id] : {contact: ME.nom, email: ME.email, message: '', reponse: '', etat: peutEcrire() ? 'Validée' : 'Demandée', ...preset}, gere = peutEcrire();
+  modal(`<header><div><h3>${id ? 'Traiter la réservation' : 'Réserver l’Expoquiz'}</h3><div class="small muted">Exposition ${esc(r.expo)}</div></div><button class="x" data-close>×</button></header>
+    <div class="body">${gere ? champ('Établissement', etabPickerHTML('xu', r.uai)) : `<p style="margin-top:0"><b>${esc(etabNom(r.uai))}</b></p>`}
+      <div class="form-grid" style="margin-top:12px">${champ('Du', `<input type="date" id="xd" value="${esc(r.debut)}">`)}${champ('Au', `<input type="date" id="xf" value="${esc(r.fin)}">`)}
+        ${champ('Personne à contacter', `<input type="text" id="xc" value="${esc(r.contact)}">`)}${champ('Mél', `<input type="email" id="xm" value="${esc(r.email)}">`)}
+        ${gere ? champ('État', `<select id="xe">${Object.keys(RESA_CLS).map(k => `<option ${k === r.etat ? 'selected' : ''}>${k}</option>`).join('')}</select>`) : ''}</div>
+      <label class="f" style="margin-top:12px">Projet, classes concernées<textarea id="xt" rows="2">${esc(r.message)}</textarea></label>
+      ${gere ? `<label class="f" style="margin-top:12px">Réponse à l'établissement<textarea id="xr" rows="2">${esc(r.reponse)}</textarea></label>` : ''}</div>
+    <footer><button class="btn" data-close>Fermer</button><button class="btn primary" id="xs">${gere ? 'Enregistrer' : 'Envoyer la demande'}</button></footer>`,
+  (bg, close) => {
+    $('#xs', bg).onclick = async () => {
+      const v = q => $(q, bg).value.trim(), rec = {expo: r.expo, uai: gere ? readPick(v('#xu')) || (id ? r.uai : '') : r.uai, debut: v('#xd'), fin: v('#xf'), contact: v('#xc'), email: v('#xm'), message: v('#xt'), etat: gere ? v('#xe') : 'Demandée'};
+      if (gere) rec.reponse = v('#xr'); if (!id) Object.assign(rec, {par: ME.email, date: nowStamp()});
+      if (!rec.debut || !rec.fin || rec.fin < rec.debut) return uiAlert('Vérifiez les dates.');
+      if (!rec.uai && rec.etat !== 'Indisponible') return uiAlert('Choisissez l’établissement.');
+      const choc = prend(rec) && Object.values(db.resas).find(o => o.id !== id && o.expo === rec.expo && prend(o) && o.debut <= rec.fin && o.fin >= rec.debut);
+      if (choc) return uiAlert(`L’exposition est déjà prise du ${fmtD(choc.debut)} au ${fmtD(choc.fin)}.`);
+      if (await ecrire('resas', id || uid('rs'), rec, gere ? 'Réservation enregistrée' : 'Demande envoyée')) close();
+    };
+  }, true);
+}
+
+/* ---------- candidature au label par l'établissement ---------- */
+const LEVIERS = [['pilotage', 'Pilotage de l’établissement'], ['formation', 'Formation des équipes'], ['vie', 'Politique éducative et vie scolaire'], ['pedagogie', 'Pratiques pédagogiques'], ['partenariats', 'Partenariats et rayonnement']];
+VIEWS.moncand = function () {
+  const e = monEtab(); if (!e) return VIEWS.monetab();
+  const L = (IX.candsByUai[e.uai] || []).slice().sort((a, b) => cmp(b.campagne, a.campagne)), br = L.find(c => c.etat === 'Brouillon');
+  $('#view').innerHTML = titreModule('Candidature au label égalité filles-garçons', esc(etabLabel(e)), `<button class="btn primary" id="lbN">${br ? 'Reprendre mon brouillon' : 'Préparer un dossier'}</button>`) + `
+    <div class="card"><h2>Mon label actuel</h2><p style="margin:8px 0 0">${e._label ? `${lvlBadge(e._label.niveau)} obtenu en ${esc(e._label.campagne)}, à renouveler en <b>${echeance(e._label)}</b>.` : 'L’établissement n’a pas de label en cours.'}</p></div>
+    <div class="card"><h2>Mes dossiers</h2>${L.map(c => `<div style="padding:6px 0"><b>${esc(c.campagne)}</b> · niveau ${esc(c.niveau)} <span class="badge ${c.etat === 'Labellisé' ? 'b-ok' : c.etat === 'Refusée' ? 'b-bad' : 'b-info'}">${esc(c.etat)}</span> ${c.par ? `<a href="#" class="small" data-dossier="${c.id}">voir</a>` : ''}</div>`).join('') || '<div class="muted small" style="margin-top:8px">Aucun dossier.</div>'}</div>`;
+  $('#lbN').onclick = () => editDossier(br ? br.id : null);
+  $$('[data-dossier]').forEach(a => a.onclick = ev => { ev.preventDefault(); db.cands[a.dataset.dossier].etat === 'Brouillon' ? editDossier(a.dataset.dossier) : voirDossier(a.dataset.dossier); });
+};
+function voirDossier(id) {
+  const c = db.cands[id], d = c.dossier || {};
+  modal(`<header><div><h3>Candidature ${esc(c.campagne)}, niveau ${esc(c.niveau)}</h3><div class="small muted">${esc(etabNom(c.uai))} · ${esc(c.etat)}${c.contact ? ' · ' + esc(c.contact) : ''}</div></div><button class="x" data-close>×</button></header>
+    <div class="body">${LEVIERS.map(([k, l]) => `<div class="section-t">${l}</div><div style="white-space:pre-line">${esc(d[k] || '—')}</div>`).join('')}${/^https?:\/\//.test(c.lien || '') ? `<div class="section-t">Pièces</div><a href="${esc(c.lien)}" target="_blank" rel="noopener">Ouvrir le dossier partagé</a>` : ''}</div>
+    <footer><button class="btn" data-close>Fermer</button></footer>`, null, true);
+}
+function editDossier(id) {
+  const c = id ? db.cands[id] : {campagne: state.annee, niveau: Math.min(3, (monEtab()._label?.niveau || 0) + 1), dossier: {}, lien: '', contact: ME.nom}, d = c.dossier || {};
+  modal(`<header><h3>Dossier de candidature</h3><button class="x" data-close>×</button></header>
+    <div class="body"><div class="form-grid">${champ('Campagne', `<select id="dc">${yearOptions(c.campagne)}</select>`)}${champ('Niveau demandé', `<select id="dn">${[1, 2, 3].map(n => `<option ${n === +c.niveau ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}${champ('Personne à contacter', `<input type="text" id="dp" value="${esc(c.contact || '')}">`)}</div>
+      ${LEVIERS.map(([k, l]) => `<label class="f" style="margin-top:12px">${l}<textarea data-lev="${k}" rows="3">${esc(d[k] || '')}</textarea></label>`).join('')}
+      <label class="f" style="margin-top:12px">Lien vers les pièces justificatives (dossier partagé Nuage)<input type="text" id="dl" placeholder="https://nuage…" value="${esc(c.lien || '')}"></label></div>
+    <footer><button class="btn" data-close>Fermer</button><button class="btn" id="db">Enregistrer le brouillon</button><button class="btn primary" id="dd">Déposer le dossier</button></footer>`,
+  (bg, close) => {
+    const envoyer = async etat => {
+      const e = monEtab(), dossier = Object.fromEntries($$('[data-lev]', bg).map(t => [t.dataset.lev, t.value.trim()])), lien = $('#dl', bg).value.trim();
+      if (lien && !/^https?:\/\//.test(lien)) return uiAlert('Le lien doit commencer par https://');
+      if (etat === 'Déposée' && !Object.values(dossier).some(Boolean)) return uiAlert('Décrivez au moins un levier avant de déposer.');
+      if (etat === 'Déposée' && !await uiConfirm('Déposer le dossier ? Vous ne pourrez plus le modifier ensuite.')) return;
+      const rec = {uai: e.uai, nom: e.nom, type: e.type, commune: e.commune, dep: e.dep, campagne: $('#dc', bg).value, niveau: +$('#dn', bg).value, contact: $('#dp', bg).value.trim(), dossier, lien, etat, par: ME.email, depose: etat === 'Déposée' ? nowStamp() : ''};
+      if (await ecrire('cands', id || uid('cd'), rec, etat === 'Déposée' ? 'Dossier déposé' : 'Brouillon enregistré')) close();
+    };
+    $('#db', bg).onclick = () => envoyer('Brouillon'); $('#dd', bg).onclick = () => envoyer('Déposée');
+  }, true);
+}
+
+/* ---------- repérage de formateurs par les inspecteurs ---------- */
+const COMPETENCES = ['Stéréotypes', 'Orientation', 'Violences sexistes et sexuelles', 'EVARS', 'Femmes et sciences', 'Climat scolaire', 'Animation de groupe'];
+const REP_ETATS = {'Proposé': 'b-warn', 'Contacté': 'b-info', 'Au vivier': 'b-ok', 'Sans suite': 'b-grey'};
+VIEWS.reperage = function () {
+  const L = Object.values(db.reperages).sort((a, b) => cmp(b.date, a.date)), propose = peutEcrire() || aLeProfil('Inspecteur') || aLeProfil('Departement');
+  $('#view').innerHTML = titreModule('Repérage de formatrices et de formateurs', 'Proposer une personne ne vaut pas recrutement : l’équipe académique prend contact avec elle.', propose ? '<button class="btn primary" id="rpN">Proposer une personne</button>' : '') + `
+    <div class="card"><h2>${academique() ? 'Personnes proposées' : 'Mes propositions'}</h2>${L.length ? `<table style="margin-top:8px"><tbody>${L.map(r => `<tr><td><b>${esc(fullName(r))}</b><div class="small muted">${esc([r.fonction, etabNom(r.uai), r.dep].filter(Boolean).join(' · '))}</div><div class="small">${esc(r.email)}</div></td>
+      <td class="small">${esc((r.competences || []).join(', '))}${r.motif ? `<div class="muted">${esc(r.motif)}</div>` : ''}${r.accord ? '' : '<div class="muted">La personne n’est pas encore prévenue.</div>'}</td><td><span class="badge ${REP_ETATS[r.etat] || 'b-grey'}">${esc(r.etat)}</span>${academique() ? `<div class="small muted">par ${esc(r.par)}</div>` : ''}</td>
+      ${peutEcrire() ? `<td style="text-align:right;white-space:nowrap">${r.etat !== 'Au vivier' ? `<button class="btn small primary" data-viv="${r.id}">Ajouter au vivier</button> <button class="btn small" data-ret="${r.id}|${r.etat === 'Proposé' ? 'Contacté' : 'Sans suite'}">${r.etat === 'Proposé' ? 'Marquer contacté·e' : 'Sans suite'}</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table>` : '<div class="muted small" style="margin-top:8px">Aucune proposition pour l’instant.</div>'}</div>`;
+  const n = $('#rpN'); if (n) n.onclick = editReperage;
+  $$('[data-ret]').forEach(b => b.onclick = () => { const [id, etat] = b.dataset.ret.split('|'); ecrire('reperages', id, {etat}); });
+  $$('[data-viv]').forEach(b => b.onclick = async () => {
+    const r = db.reperages[b.dataset.viv], id = uid('tr');
+    if (ficheFormateur(normMail(r.email))) return uiAlert('Cette personne a déjà une fiche dans « Formateurs ».');
+    db.trainers[id] = {id, nom: r.nom.toUpperCase(), prenom: r.prenom, email: r.email, tel: '', fonction: r.fonction, lieu: '', uai: r.uai, dep: r.dep || DEPS[0], note: `Repérage par ${r.par}. ${(r.competences || []).join(', ')}. ${r.motif || ''}`.trim(), vivier: {}, formations: [], voeux: {}, obs: [], potentiel: true, updatedAt: nowStamp()};
+    db.reperages[r.id].etat = 'Au vivier'; save(); toast('Fiche créée comme formateur·rice potentiel·le'); VIEWS.reperage();
+  });
+};
+function editReperage() {
+  modal(`<header><h3>Proposer une personne</h3><button class="x" data-close>×</button></header><div class="body"><div class="form-grid">
+      ${champ('Prénom', '<input type="text" id="gp">')}${champ('Nom', '<input type="text" id="gn">')}${champ('Adresse académique', '<input type="email" id="ge">')}${champ('Fonction, discipline', '<input type="text" id="gf">')}</div>
+      <label class="f" style="margin-top:12px">Établissement${etabPickerHTML('gu', '')}</label>
+      <div class="section-t">Points forts repérés</div>${COMPETENCES.map(c => `<label class="ck"><input type="checkbox" data-co="${c}"><span>${c}</span></label>`).join('')}
+      <label class="f" style="margin-top:12px">Pourquoi cette personne ?<textarea id="gm" rows="3"></textarea></label>
+      <label class="ck" style="margin-top:10px"><input type="checkbox" id="ga"><span>La personne sait que je propose son nom</span></label></div>
+    <footer><button class="btn" data-close>Annuler</button><button class="btn primary" id="gs">Proposer</button></footer>`,
+  (bg, close) => { $('#gs', bg).onclick = async () => {
+    const v = q => $(q, bg).value.trim(), uai = readPick(v('#gu')), rec = {prenom: v('#gp'), nom: v('#gn'), email: v('#ge'), fonction: v('#gf'), uai, dep: (db.etabs[uai] || {}).dep || '', competences: $$('[data-co]:checked', bg).map(i => i.dataset.co), motif: v('#gm'), accord: $('#ga', bg).checked, etat: 'Proposé', par: ME.email, date: nowStamp()};
+    if (!rec.nom || !okMail(rec.email)) return uiAlert('Indiquez le nom et une adresse valide.');
+    if (await ecrire('reperages', uid('rp'), rec, 'Proposition envoyée')) close();
+  }; }, true);
+}
+
+/* ---------- offre de formation et espace formateur ---------- */
+const ligneSession = x => `<tr><td><b>${esc(x.intitule || FT[x.type]?.label || 'Formation')}</b><div class="small muted">${esc(FT[x.type]?.label || '')}</div></td><td class="small">${esc(datesTxt(x) || 'date à venir')}</td><td class="small">${esc(lieuTxt(x) || '—')}<div class="muted">${esc(zoneLabel(x.zone || ''))}</div></td><td><span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span></td></tr>`;
+const tableSessions = (L, vide) => L.length ? `<table style="margin-top:8px"><thead><tr><th class="nosort">Formation</th><th class="nosort">Dates</th><th class="nosort">Lieu</th><th class="nosort">État</th></tr></thead><tbody>${L.map(ligneSession).join('')}</tbody></table>` : `<div class="muted small" style="margin-top:8px">${vide}</div>`;
+VIEWS.offre = function () {
+  const L = Object.values(db.sessions).filter(x => x.annee === state.annee && !['fil', 'pilotage'].includes(x.type) && x.etat !== 'Annulée').sort((a, b) => cmp((a.dates || [])[0]?.date || '9', (b.dates || [])[0]?.date || '9'));
+  $('#view').innerHTML = titreModule('Offre de formation ' + esc(state.annee), 'L’inscription se fait dans les applications de l’EAFC.') + `<div class="card">${tableSessions(L, 'Aucune formation enregistrée pour cette année.')}</div>`;
+};
+VIEWS.maform = function () {
+  const t = db.trainers[ME.formateur];
+  if (!t) return $('#view').innerHTML = '<div class="card">Votre accès n’est rattaché à aucune fiche de formateur·rice. Contactez l’équipe académique.</div>';
+  const v = t.vivier?.[state.annee];
+  $('#view').innerHTML = titreModule(esc(fullName(t)), esc([t.fonction, etabNom(t.uai) || t.lieu, t.dep].filter(Boolean).join(' · '))) + `
+    <div class="card"><h2>Mes coordonnées</h2><div class="form-grid" style="margin-top:10px">${champ('Mél (géré par l’équipe académique)', `<input type="email" value="${esc(t.email)}" disabled>`)}${champ('Téléphone', `<input type="text" id="mt" value="${esc(t.tel)}">`)}${champ('Fonction, discipline', `<input type="text" id="mf2" value="${esc(t.fonction)}">`)}${champ('Lieu d’exercice', `<input type="text" id="ml" value="${esc(t.lieu)}">`)}</div><button class="btn primary" id="mS" style="margin-top:12px">Enregistrer</button></div>
+    <div class="card"><h2>Mes engagements ${esc(state.annee)}</h2><p style="margin:8px 0 0">${v ? `${stBadge(v.statut)} ${(v.positions || []).map(posBadge).join(' ')}` : '<span class="muted small">Pas encore d’engagement pour cette année.</span>'}</p></div>
+    <div class="card"><h2>Mes sessions ${esc(state.annee)}</h2>${tableSessions(sessionsOf(t.id, state.annee), 'Aucune session cette année.')}</div>`;
+  $('#mS').onclick = () => ecrire('trainers', t.id, {tel: $('#mt').value.trim(), fonction: $('#mf2').value.trim(), lieu: $('#ml').value.trim()}, 'Coordonnées enregistrées');
+};
+
+/* ---------- actions et partenariats : une action, plusieurs thématiques ---------- */
+const THEMES = ['Égalité filles-garçons', 'EVARS', 'Femmes et sciences', 'Filles et maths', 'Violences sexistes et sexuelles', 'LGBT+', 'Orientation', 'Citoyenneté', 'Climat scolaire et santé'];
+const PUB = {'Proposée': 'b-warn', 'Publiée': 'b-ok', 'Newsletter': 'b-vio', 'Conservée': 'b-grey'};
+VIEWS.actions = function () {
+  const s = state.actions = state.actions || {th: ''}, L = Object.values(db.actions).filter(a => !s.th || (a.themes || []).includes(s.th)).sort((a, b) => cmp(b.date, a.date)), peut = peutEcrire() || aLeProfil('Etablissement');
+  $('#view').innerHTML = titreModule('Actions et partenariats', 'Les initiatives du réseau, reliées aux autres dossiers académiques. L’équipe académique choisit ce qui est valorisé.', peut ? '<button class="btn primary" id="acN">Partager une action</button>' : '') + `
+    <div class="chips" style="margin-bottom:14px">${THEMES.map(t => `<button class="chip ${s.th === t ? 'on' : ''}" data-th="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    ${L.map(a => `<div class="card"><div class="row"><h2 style="margin:0">${esc(a.titre)}</h2><span class="badge ${PUB[a.publication] || 'b-grey'}">${esc(a.publication)}</span><div class="spacer"></div>
+      ${peutEcrire() ? `<select data-pub="${a.id}">${Object.keys(PUB).map(p => `<option ${p === a.publication ? 'selected' : ''}>${p}</option>`).join('')}</select>` : ''}${peutEcrire() || (a.par === ME.email && a.publication === 'Proposée') ? `<button class="btn small" data-act="${a.id}">Modifier</button>` : ''}</div>
+      <div class="small muted" style="margin:4px 0 8px">${esc([etabNom(a.uai) || 'Équipe académique', a.quand, a.annee].filter(Boolean).join(' · '))}</div><div style="white-space:pre-line">${esc(a.resume)}</div>
+      <div class="chips" style="margin-top:8px">${(a.themes || []).map(t => `<span class="badge b-vio">${esc(t)}</span>`).join('')}${/^https?:\/\//.test(a.lien || '') ? `<a class="small" href="${esc(a.lien)}" target="_blank" rel="noopener">En savoir plus</a>` : ''}</div></div>`).join('') || '<div class="card muted">Aucune action pour l’instant.</div>'}`;
+  $$('[data-th]').forEach(b => b.onclick = () => { s.th = s.th === b.dataset.th ? '' : b.dataset.th; VIEWS.actions(); });
+  $$('[data-pub]').forEach(i => i.onchange = () => { i.blur(); ecrire('actions', i.dataset.pub, {publication: i.value}, 'Statut enregistré'); });
+  $$('[data-act]').forEach(b => b.onclick = () => editAction(b.dataset.act));
+  const n = $('#acN'); if (n) n.onclick = () => editAction(null);
+};
+function editAction(id) {
+  const a = id ? db.actions[id] : {titre: '', uai: academique() ? '' : ME.uai, annee: state.annee, quand: '', themes: [THEMES[0]], resume: '', lien: ''}, gere = peutEcrire();
+  modal(`<header><h3>${id ? 'Modifier l’action' : 'Partager une action'}</h3><button class="x" data-close>×</button></header><div class="body">
+      ${champ('Titre', `<input type="text" id="kt" value="${esc(a.titre)}">`)}
+      ${gere ? `<label class="f" style="margin-top:12px">Établissement (vide pour une action académique)${etabPickerHTML('ku', a.uai)}</label>` : ''}
+      <div class="form-grid" style="margin-top:12px">${champ('Quand', `<input type="text" id="kq" placeholder="mars 2027" value="${esc(a.quand)}">`)}${champ('Année scolaire', `<select id="ky">${yearOptions(a.annee)}</select>`)}</div>
+      <div class="section-t">Thématiques</div><div class="form-grid">${THEMES.map(t => `<label class="ck"><input type="checkbox" data-kt="${esc(t)}" ${(a.themes || []).includes(t) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+      <label class="f" style="margin-top:12px">En quelques lignes<textarea id="kr" rows="4">${esc(a.resume)}</textarea></label>
+      <label class="f" style="margin-top:12px">Lien (facultatif)<input type="text" id="kl" value="${esc(a.lien)}"></label></div>
+    <footer><button class="btn" data-close>Annuler</button><button class="btn primary" id="ks">Enregistrer</button></footer>`,
+  (bg, close) => { $('#ks', bg).onclick = async () => {
+    const v = q => $(q, bg).value.trim(), rec = {titre: v('#kt'), uai: gere ? readPick(v('#ku')) : a.uai, annee: v('#ky'), quand: v('#kq'), themes: $$('[data-kt]:checked', bg).map(i => i.dataset.kt), resume: v('#kr'), lien: v('#kl')};
+    if (!rec.titre) return uiAlert('Donnez un titre à l’action.');
+    if (!id) Object.assign(rec, {publication: gere ? 'Conservée' : 'Proposée', par: ME.email, date: nowStamp()});
+    if (await ecrire('actions', id || uid('ac'), rec, 'Action enregistrée')) close();
+  }; }, true);
 }
 
 /* ---------- démarrage ---------- */
