@@ -26,6 +26,13 @@ Application de pilotage académique : établissements, référents, formateurs, 
 
 Une personne invitée dans le document mais absente de la liste ne voit aucune donnée. Les accès se gèrent dans l'onglet « Paramètres » ; chaque adresse doit aussi être invitée dans Grist.
 
+## Formation
+
+- **Offre de formation** : les co-pilotes créent les formations, avec une fourchette de dates et un nombre de formateur·rices. Chaque formation est visible par les co-pilotes seulement, puis par les formateurs, puis par tous.
+- Les formateurs se placent sur les formations ouvertes. Une fois retenus par les co-pilotes, ils fixent le lieu et les dates, dans la fourchette.
+- **Repérage** : les personnes proposées ou repérées, pas encore dans l'équipe.
+- **Formateurs** : l'équipe, l'annuaire et la formation des formateurs.
+
 ## Portail
 
 - Profils cumulables pour un accès limité : département, établissement, formateur·rice, inspecteur·rice.

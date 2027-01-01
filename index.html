@@ -80,7 +80,7 @@ main{padding:22px 28px 40px;max-width:1500px;margin:0 auto}
 .btn.danger{color:var(--bad);border-color:#f2c4c0}
 .btn.small{padding:4px 9px;font-size:12px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-input[type=text],input[type=email],input[type=search],input[type=date],input[type=number],select,textarea{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:#fff;min-width:0}
+input[type=text],input[type=email],input[type=search],input[type=date],input[type=number],input[type=time],input[type=url],select,textarea{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:#fff;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--violet-line);border-color:var(--violet-2)}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
@@ -176,7 +176,7 @@ table.matrix tr.tot td{font-weight:700;background:#faf9fd}
 </header>
 <div id="sousnav" class="chips"></div>
 <main id="view"></main>
-<div id="version">version Grist du 1er janvier 2027 (e)</div>
+<div id="version">version Grist du 1er janvier 2027 (f)</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" multiple accept=".xlsx,.csv,.txt,.json" hidden>
 
@@ -374,7 +374,7 @@ let db = null;
 function emptyDb() {
   return {version: 1, meta: {created: nowStamp(), lastBackup: null, owner: '', alertDays: 45},
           roles: JSON.parse(JSON.stringify(DEFAULT_ROLES)), etabs: {}, persons: {}, habs: {}, manual: {}, imports: [],
-          depRefs: {}, dasen: {}, trainers: {}, labels: {}, cands: {}, sessions: {}, confs: {}, resas: {}, reperages: {}, actions: {}, ressources: {}};
+          depRefs: {}, dasen: {}, trainers: {}, labels: {}, cands: {}, sessions: {}, confs: {}, resas: {}, reperages: {}, placements: {}, actions: {}, ressources: {}};
 }
 // Les champs calculés (préfixe « _ ») ne sont jamais enregistrés : ils sont recalculés à l'ouverture.
 const ser = o => JSON.stringify(o, (k, v) => k && k[0] === '_' ? undefined : v);
@@ -395,7 +395,10 @@ const TABLES = {
   trainers: {table: 'Formateurs', cols: {nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], genre: ['Genre', 'T'], email: ['Mail', 'T'], tel: ['Telephone', 'T'], fonction: ['Fonction', 'T'], lieu: ['Lieu', 'T'], uai: ['UAI', 'T'], dep: ['Departement', 'T'], vivier: ['Vivier', 'J'], voeux: ['Voeux', 'J'], formations: ['Formations', 'J'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
   labels: {table: 'Labels', cols: {uai: ['UAI', 'T'], nom: ['Nom', 'T'], type: ['Type', 'T'], statut: ['Statut', 'T'], commune: ['Commune', 'T'], dep: ['Departement', 'T'], niveau: ['Niveau', 'N'], campagne: ['Campagne', 'T'], etat: ['Etat', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
   cands: {table: 'Candidatures', cols: {dossier: ['Dossier', 'J'], lien: ['Lien_pieces', 'T'], contact: ['Contact', 'T'], par: ['Par', 'T'], depose: ['Deposee_le', 'T'], uai: ['UAI', 'T'], nom: ['Nom', 'T'], type: ['Type', 'T'], commune: ['Commune', 'T'], dep: ['Departement', 'T'], campagne: ['Campagne', 'T'], niveau: ['Niveau', 'N'], demande: ['Demande', 'T'], etat: ['Etat', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
-  sessions: {table: 'Sessions', cols: {annee: ['Annee', 'T'], type: ['Type', 'T'], intitule: ['Intitule', 'T'], thematique: ['Thematique', 'T'], zone: ['Zone', 'T'], etat: ['Etat', 'T'], uai: ['UAI', 'T'], lieuUai: ['Lieu_UAI', 'T'], lieu: ['Lieu', 'T'], organisme: ['Organisme', 'T'], format: ['Format', 'T'], visio: ['Lien_visio', 'T'], dates: ['Dates', 'J'], date: ['Date_texte', 'T'], duree: ['Duree', 'T'], heures: ['Heures', 'N'], liaisons: ['Liaisons', 'J'], formateurs: ['Formateurs', 'J'], intervenants: ['Intervenants', 'T'], participants: ['Participants', 'J'], mobilisables: ['Mobilisables', 'J'], sollicitations: ['Sollicitations', 'J'], besoins: ['Besoins', 'T'], journal: ['Journal', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T']}, key: 'id'},
+  sessions: {table: 'Sessions', cols: {annee: ['Annee', 'T'], type: ['Type', 'T'], intitule: ['Intitule', 'T'], thematique: ['Thematique', 'T'], zone: ['Zone', 'T'], etat: ['Etat', 'T'], uai: ['UAI', 'T'], lieuUai: ['Lieu_UAI', 'T'], lieu: ['Lieu', 'T'], organisme: ['Organisme', 'T'], format: ['Format', 'T'], visio: ['Lien_visio', 'T'], dates: ['Dates', 'J'], date: ['Date_texte', 'T'], duree: ['Duree', 'T'], heures: ['Heures', 'N'], liaisons: ['Liaisons', 'J'], formateurs: ['Formateurs', 'J'], intervenants: ['Intervenants', 'T'], participants: ['Participants', 'J'], mobilisables: ['Mobilisables', 'J'], sollicitations: ['Sollicitations', 'J'], besoins: ['Besoins', 'T'], journal: ['Journal', 'T'], note: ['Note', 'T'], updatedAt: ['Modifie_le', 'T'],
+    diffusion: ['Diffusion', 'T'], debutMin: ['Debut_min', 'T'], finMax: ['Fin_max', 'T'], nbForm: ['Formateurs_attendus', 'N'], lienInsc: ['Lien_inscription', 'T']}, key: 'id'},
+  // une ligne par souhait : « cette personne aimerait animer cette formation » ; les personnes retenues sont dans Sessions.Formateurs
+  placements: {table: 'Placements', cols: {session: ['Session', 'T'], formateur: ['Formateur', 'T'], message: ['Message', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
   confs: {table: 'Confirmations', cols: {uai: ['UAI', 'T'], dep: ['Departement', 'T'], annee: ['Annee', 'T'], reponse: ['Reponse', 'T'], nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], email: ['Mail', 'T'], fonction: ['Fonction', 'T'], message: ['Message', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
   resas: {table: 'Reservations', cols: {expo: ['Exposition', 'T'], uai: ['UAI', 'T'], debut: ['Debut', 'T'], fin: ['Fin', 'T'], etat: ['Etat', 'T'], contact: ['Contact', 'T'], email: ['Mail', 'T'], message: ['Message', 'T'], reponse: ['Reponse', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
   reperages: {table: 'Reperages', cols: {nom: ['Nom', 'T'], prenom: ['Prenom', 'T'], email: ['Mail', 'T'], fonction: ['Fonction', 'T'], uai: ['UAI', 'T'], dep: ['Departement', 'T'], competences: ['Competences', 'J'], motif: ['Motif', 'T'], accord: ['Personne_prevenue', 'B'], etat: ['Etat', 'T'], par: ['Par', 'T'], date: ['Cree_le', 'T']}, key: 'id'},
@@ -414,7 +417,7 @@ const ROLES_ACCES = {
 const PROFILS = {
   Departement: ['Référent·e départemental·e', 'son département, et la comparaison avec les autres'],
   Etablissement: ['Référent·e ou direction d’établissement', 'son établissement : référent·e, label, Expoquiz, actions'],
-  Formateur: ['Formateur·rice', 'sa fiche et ses sessions'],
+  Formateur: ['Formateur·rice', 'sa fiche, les formations à animer, le lieu et les dates des siennes'],
   Inspecteur: ['Inspecteur·rice', 'le repérage de formateur·rices']
 };
 let gapi = null, ME = null, PROPRIO = false, REGLES_OK = null, ACCES = [], UNDO_SNAP = null;
@@ -628,9 +631,19 @@ const REGLES = [
   [T('cands'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'],
     [`${R_ETAB('newRec')} and ${R_PAR('newRec')} and newRec.Etat in ["Brouillon", "Déposée"]`, '+C'],
     [`${R_ETAB()} and rec.Etat == "Brouillon" and newRec.UAI == rec.UAI and newRec.Etat in ["Brouillon", "Déposée"]`, '+U'], RIEN]], CACHE('cands', 'Note,Autres'),
-  [T('sessions'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'], [R_FORM('user.Profil.Formateur in rec.Formateurs'), '+R'],
+  // avant d'être proposée, une formation n'est visible que des co-pilotes, puis des formateur·rices ; la personne retenue en fixe le lieu et les dates
+  [T('sessions'), [...PLEIN,
+    [R_FORM('user.Profil.Formateur in rec.Formateurs and rec.Diffusion == "Formateurs" and newRec.Dates_ok'), '+U'],
+    [R_FORM('user.Profil.Formateur in rec.Formateurs'), '+R'], [`${aProfil('Formateur')} and rec.Diffusion == "Formateurs"`, '+R'],
+    [`${R_RES} and rec.Diffusion in ["Copilotes", "Formateurs"]`, '-R'], [`${R_RES} and rec.Diffusion == "Proposée"`, '+R'],
+    [R_DEPT(), '+R'], [R_ETAB(), '+R'],
     [`${R_RES} and rec.Type in ["intercat", "stagiaires", "eac", "fdf", "label", "autre"]`, '+R'], [`${aProfil('Departement')} and rec.Type == "pilotage"`, '+R'], RIEN]],
   CACHE('sessions', 'Participants,Mobilisables,Sollicitations,Journal,Note,Autres'),
+  CACHE('sessions', 'Cle,Annee,Type,Intitule,Thematique,Zone,Etat,UAI,Organisme,Date_texte,Duree,Heures,Liaisons,Formateurs,Intervenants,Besoins,Diffusion,Debut_min,Fin_max,Formateurs_attendus,Lien_inscription', R_RES, '-U'),
+  // chacun se place pour soi, sur une formation ouverte aux formateur·rices, et peut se retirer tant qu'il ou elle n'est pas retenu·e
+  [T('placements'), [...PLEIN, [R_FORM('user.Profil.Formateur == rec.Cle_acces'), '+R'],
+    [`${R_FORM('user.Profil.Formateur == newRec.Cle_acces')} and ${R_PAR('newRec')} and newRec.Ouvert`, '+C'],
+    [R_FORM('user.Profil.Formateur == rec.Cle_acces and not rec.Retenu'), '+D'], RIEN]],
   [T('confs'), [...PLEIN, [R_DEPT(), '+R'], [R_ETAB(), '+R'],
     [`${R_ETAB('newRec')} and ${R_PAR('newRec')}`, '+C'], [`${aProfil('Departement')} and ${R_PAR('newRec')} and user.Profil.Departement != "" and user.Profil.Departement == newRec.Dep_acces`, '+C'], RIEN]],
   // chacun voit les périodes prises ; les coordonnées restent réservées à l'établissement et à son département
@@ -696,7 +709,16 @@ const CALCULS = () => ({
     UAI_acces: ['Text', `return "|".join(sorted(set(h.UAI or "" for h in Habilitations.lookupRecords(Personne=$Cle))))`]},
   [T('habs')]: {Dep_acces: ['Text', F_DEP('$UAI or ""')], Active: ['Bool', F_ACTIF]},
   [T('trainers')]: {Cle_acces: ['Text', `return '"' + ($Cle or "") + '"'`]},
-  [T('sessions')]: {Dep_acces: ['Text', F_DEP('$UAI or $Lieu_UAI or ""')]},
+  [T('sessions')]: {Dep_acces: ['Text', F_DEP('$UAI or $Lieu_UAI or ""')],
+    Dates_ok: ['Bool', `import json
+try:
+  L = [x.get("date") or "" for x in json.loads($Dates or "[]")]
+except Exception:
+  return False
+return all(x and x >= ($Debut_min or "") and x <= ($Fin_max or "9999") for x in L)`]},
+  [T('placements')]: {Cle_acces: ['Text', `return '"' + ($Formateur or "") + '"'`],
+    Ouvert: ['Bool', `return Sessions.lookupOne(Cle=$Session).Diffusion == "Formateurs"`],
+    Retenu: ['Bool', `return ('"' + ($Formateur or "") + '"') in (Sessions.lookupOne(Cle=$Session).Formateurs or "")`]},
   ...Object.fromEntries(['manual', 'cands', 'confs', 'resas', 'actions'].map(k => [T(k), {Dep_acces: ['Text', F_DEP('$UAI or ""')]}])),
   [T_INDIC]: {
     Etablissements: ['Int', `return len([e for e in Etablissements.lookupRecords(Departement=$Departement) if not (e.Nom or "").startswith("Section")])`],
@@ -994,7 +1016,7 @@ let current = 'dash';
 const state = {
   annee: schoolYear(todayISO()),
   params: {sub: 'comptes'},
-  trainers: {sub: 'synthese', q: '', dep: '', dom: '', form: '', ref: '', st: '', type: '', par: '', yr: '', prof: ''},
+  trainers: {sub: 'vivier', q: '', dep: '', dom: '', form: '', ref: '', st: '', type: '', par: '', yr: '', prof: ''},
   labels: {sub: 'actuels', q: '', dep: '', type: '', niv: '', etat: '', camp: '', campA: '', renouv: ''},
   etabs: {q: '', dep: '', bassin: '', type: '', statut: '', sit: '', lab: '', sort: 'dep', dir: 1},
   people: {q: '', role: '', st: '', dep: '', tr: false, sort: 'nom', dir: 1},
@@ -1744,6 +1766,7 @@ const LABEL_ETATS = {'en cours': ['En cours', 'b-ok'], 'remplacé': ['Remplacé 
 const CAND_ETATS = ['Brouillon', 'Déposée', 'En instruction', 'Labellisé', 'Refusée', 'Abandonnée'];
 function delRec(coll, id) {
   delete db[coll][id];
+  Object.values(db.placements).forEach(w => { if ((coll === 'sessions' && w.session === id) || (coll === 'trainers' && w.formateur === id)) delete db.placements[w.id]; });
   db.meta.deleted = db.meta.deleted || {};
   (db.meta.deleted[coll] = db.meta.deleted[coll] || []).push(id);
 }
@@ -1752,7 +1775,7 @@ function ensureModules(D) {
   D.meta.deleted = D.meta.deleted || {};
   if (D.meta.deletedManual) { D.meta.deleted.manual = [...new Set([...(D.meta.deleted.manual || []), ...D.meta.deletedManual])]; delete D.meta.deletedManual; }
   D.sessions = D.sessions || {}; D.version = 2;
-  ['confs', 'resas', 'reperages', 'actions', 'ressources'].forEach(k => D[k] = D[k] || {});
+  ['confs', 'resas', 'reperages', 'placements', 'actions', 'ressources'].forEach(k => D[k] = D[k] || {});
   ensureTypes(D); ensureV5(D);
 }
 function indexModules() {
@@ -2037,20 +2060,37 @@ function sessionsOf(tid, y) { return Object.values(db.sessions).filter(s => (!y 
 
 /* ---------- fusion des données « pôle formation » (contacts, formation de formateurs, répartition, FIL) ---------- */
 /* ---------- vue ---------- */
+const porteeHTML = k => `<div class="seg" id="tport" style="margin-bottom:12px"><button data-v="vivier" class="${k === 'vivier' ? 'on' : ''}">Équipe ${esc(state.annee)}</button><button data-v="annuaire" class="${k === 'annuaire' ? 'on' : ''}">Tout l’annuaire</button></div>`;
+const lierPortee = () => $$('#tport button').forEach(b => b.onclick = () => { state.trainers.sub = b.dataset.v; VIEWS.trainers(); });
+/* Formation des formateurs (en octobre) : les journées de l'année, et l'inscription en un clic des personnes qui animent */
+const animateursDe = y => [...new Set(Object.values(db.sessions).filter(x => x.annee === y && x.etat !== 'Annulée' && x.type !== 'fdf').flatMap(x => x.formateurs || []))].filter(id => db.trainers[id]);
+function formateursAFormer(y) {
+  const J = Object.values(db.sessions).filter(x => x.annee === y && x.type === 'fdf' && x.etat !== 'Annulée').sort((a, b) => cmp((a.dates || [])[0]?.date || '9', (b.dates || [])[0]?.date || '9')), A = animateursDe(y);
+  const inscrits = new Set(J.flatMap(x => x.participants || [])), sans = A.filter(id => !inscrits.has(id));
+  return `<div class="card"><div class="row"><div><h2>Formation des formateurs ${esc(y)}</h2><p class="hint" style="margin:0">${plural(A.length, 'personne anime', 'personnes animent')} une formation cette année.${A.length ? ` ${sans.length ? `<b>${sans.length}</b> sans inscription ici : ${sans.map(id => esc(fullName(db.trainers[id]))).join(', ')}.` : 'Toutes sont inscrites.'}` : ''}</p></div><div class="spacer"></div>${peutEcrire() ? '<button class="btn primary" id="fdN">+ Prévoir une formation</button>' : ''}</div>
+    ${J.length ? `<table style="margin-top:10px"><tbody>${J.map(x => { const r = A.filter(id => !(x.participants || []).includes(id)).length; return `<tr><td><a href="#" data-fd="${x.id}"><b>${esc(x.intitule || 'Formation de formateurs')}</b></a></td><td class="small">${esc(datesTxt(x) || 'date à fixer')}</td><td class="small">${esc(lieuTxt(x) || 'lieu à fixer')}</td><td class="small">${plural((x.participants || []).length, 'inscrit·e', 'inscrit·es')}</td><td style="text-align:right">${peutEcrire() && r ? `<button class="btn small" data-fdi="${x.id}">Inscrire ${r > 1 ? `les ${r} personnes` : 'la personne'} qui anime${r > 1 ? 'nt' : ''}</button>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<div class="muted small" style="margin-top:10px">Aucune formation de formateurs prévue cette année.</div>'}</div>`;
+}
+function lierAFormer(y) {
+  const n = $('#fdN'); if (n) n.onclick = () => editSession(null, () => VIEWS.trainers(), {type: 'fdf', zone: 'Acad.', etat: 'Prévue', intitule: `Formation des formateurs ${y}`, suivie: true});
+  $$('[data-fd]').forEach(a => a.onclick = ev => { ev.preventDefault(); editSession(a.dataset.fd, () => VIEWS.trainers()); });
+  $$('[data-fdi]').forEach(b => b.onclick = () => { const x = db.sessions[b.dataset.fdi]; x.participants = [...new Set([...(x.participants || []), ...animateursDe(y)])]; x.updatedAt = nowStamp(); save(); toast('Inscriptions enregistrées'); VIEWS.trainers(); });
+}
 VIEWS.trainers = function () {
   const s = state.trainers, y = state.annee;
-  s.sub = s.sub || 'synthese';
+  s.sub = s.sub || 'vivier';
   const years = yearsWith('trainers', t => Object.keys(t.vivier || {}));
   const prev = prevYearWith(years, y);
   $('#view').innerHTML = `
-  ${subTabs('tsub', [['synthese', `Synthèse ${y}`], ['vivier', `Formateurs ${y}`], ['repartition', 'Répartition'], ['sessions', 'Sessions'], ['voeux', `Sondage (vœux ${nextYear(y)})`], ['annuaire', 'Annuaire'], ['formations', 'Formations suivies']], s.sub)}
+  <div class="row" style="align-items:flex-start">${subTabs('tsub', [['vivier', 'Formateurs'], ['formations', 'Formation des formateurs']], s.sub === 'annuaire' ? 'vivier' : s.sub)}<div class="spacer"></div>
+    <label class="small muted">Autres vues <select id="tplus"><option value="">Choisir…</option>${[['repartition', 'Répartition par type et zone'], ['voeux', `Vœux pour ${nextYear(y)}`], ['synthese', `Bilan ${y}`]].map(([k, l]) => `<option value="${k}" ${s.sub === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
   <div id="tbody"></div>`;
   $$('#tsub button').forEach(b => b.onclick = () => { s.sub = b.dataset.v; VIEWS.trainers(); });
+  $('#tplus').onchange = e => { e.target.blur(); s.sub = e.target.value || 'vivier'; VIEWS.trainers(); };
   const body = $('#tbody');
   const pool = Object.values(db.trainers).filter(t => yearRec(t, y));
   const active = pool.filter(t => inPool(t, y));
   const ses = Object.values(db.sessions).filter(x => x.annee === y);
-  const emptyYear = !pool.length && prev ? `<div class="warnbox" style="margin-bottom:14px">Aucun·e formateur·rice pour ${esc(y)}. Constituez le vivier depuis l'onglet <a href="#" id="gotovoeux">Sondage</a> de ${esc(prev)}, ou <button class="btn small" id="tcopyyear">reprendre les actifs de ${esc(prev)}</button>.</div>` : '';
+  const emptyYear = !pool.length && prev ? `<div class="warnbox" style="margin-bottom:14px">Aucun·e formateur·rice pour ${esc(y)}. Constituez le vivier depuis les <a href="#" id="gotovoeux">vœux</a> de ${esc(prev)}, ou <button class="btn small" id="tcopyyear">reprendre les actifs de ${esc(prev)}</button>.</div>` : '';
   const bindEmpty = () => {
     const g = $('#gotovoeux'); if (g) g.onclick = ev => { ev.preventDefault(); setYear(prev); s.sub = 'voeux'; VIEWS.trainers(); };
     const c = $('#tcopyyear'); if (c) c.onclick = () => { Object.values(db.trainers).forEach(t => { if (inPool(t, prev)) { const o = t.vivier[prev]; t.vivier[y] = {statut: o.statut === 'Néo-formateur·rice' ? 'Formateur·rice' : o.statut, fond: '', appro: '', positions: JSON.parse(JSON.stringify(o.positions || [])), efg: o.efg, peac: o.peac, fdf: o.fdf, experimente: o.experimente, tags: [], note: ''}; t.updatedAt = nowStamp(); } }); save(); toast('Vivier repris'); VIEWS.trainers(); };
@@ -2108,7 +2148,7 @@ VIEWS.trainers = function () {
 
   /* ---- Formateurs de l'année ---- */
   if (s.sub === 'vivier') {
-    body.innerHTML = emptyYear + `<div class="card">
+    body.innerHTML = emptyYear + `<div class="card">${porteeHTML('vivier')}
       <div class="filters">
         <label class="f">Rechercher<input type="search" id="tq" value="${esc(s.q)}" placeholder="Nom, fonction, établissement…"></label>
         <label class="f">Département<select id="tdep">${opt([...DEPS, ...DEP_EXTRA], s.dep)}</select></label>
@@ -2143,7 +2183,7 @@ VIEWS.trainers = function () {
     $('#tmail').onclick = () => { const m = mailsOf(rows().map(t => t._mail)); m.length ? copyText(m.join('; ')) : toast('Aucune adresse'); };
     $('#texp').onclick = () => download(`formateurs_${y}_${IX.today}.csv`, toCSV([['Nom', 'Prénom', 'Mél', 'Téléphone', 'Fonction', 'Établissement / lieu', 'UAI', 'Département', `Statut ${y}`, 'Fondamentaux', 'Approfondissement', 'Engagements', `Sessions ${y}`, `Heures ${y}`, 'Référent·e EFG', 'Note'],
       ...rows().map(t => { const v = t.vivier[y]; return [t.nom, t.prenom, t._mail, t.tel || '', t.fonction, t._uai && db.etabs[t._uai] ? db.etabs[t._uai].nom : t.lieu, t._uai, t.dep, v.statut, v.fond, v.appro, (v.positions || []).map(p => FT[p.type]?.court + ' ' + p.zone).join(', '), sessionsOf(t.id, y).length, heuresDe({duree: ''}) + sessionsOf(t.id, y).reduce((a, x) => a + heuresDe(x), 0), REF_ST[t._refSt][0], [t.note, v.note].filter(Boolean).join(' · ')]; })]), 'text/csv;charset=utf-8');
-    bindEmpty(); draw(); return;
+    bindEmpty(); lierPortee(); draw(); return;
   }
 
   /* ---- Répartition (tableau formateur × type × zone) ---- */
@@ -2169,39 +2209,6 @@ VIEWS.trainers = function () {
     });
     $$('[data-t]', body).forEach(a => a.onclick = ev => { ev.preventDefault(); editTrainer(a.dataset.t, VIEWS.trainers); });
     totals(); bindEmpty(); return;
-  }
-
-  /* ---- Sessions ---- */
-  if (s.sub === 'sessions') {
-    body.innerHTML = `<div class="card"><div class="filters">
-      <label class="f">Rechercher<input type="search" id="sq" value="${esc(s.sq || '')}" placeholder="Établissement, commune, formateur…"></label>
-      <label class="f">Type<select id="stype"><option value="">Tous</option>${FTYPES.map(f => `<option value="${f.k}" ${s.stype === f.k ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}</select></label>
-      <label class="f">Zone<select id="szone">${opt(ZONES, s.szone)}</select></label>
-      <label class="f">État<select id="setat">${opt(SESSION_ETATS, s.setat)}</select></label>
-      <div class="spacer"></div><button class="btn" id="slists">Listes…</button><button class="btn" id="sexp">Exporter (Excel)</button><button class="btn primary" id="sadd">+ Nouvelle session</button></div>
-      <div class="small muted" id="scount" style="margin-bottom:8px"></div><div class="tbl-wrap"><table id="stbl"></table></div></div>`;
-    const rows = () => ses.filter(x => (!s.stype || x.type === s.stype) && (!s.szone || x.zone === s.szone) && (!s.setat || x.etat === s.setat)
-      && (!s.sq || norm([lieuTxt(x), x.organisme, etabNom(x.uai), x.intitule, x.thematique, ...(x.formateurs || []).map(id => db.trainers[id] ? db.trainers[id].nom + ' ' + db.trainers[id].prenom : '')].join(' ')).includes(norm(s.sq))))
-      .sort((a, b) => cmp(a.type, b.type) || cmp(a.zone, b.zone) || cmp(lieuTxt(a), lieuTxt(b)));
-    const draw = () => {
-      const L = rows();
-      $('#scount').textContent = `${plural(L.length, 'session')} · ${fmtH(L.filter(x => x.etat !== 'Annulée').reduce((a, x) => a + heuresDe(x), 0))} · ${L.filter(x => x.etat === 'En recherche').length} sans formateur·rice`;
-      $('#stbl').innerHTML = `<thead><tr><th class="nosort">Type</th><th class="nosort">Zone</th><th class="nosort">Demandeur / organisme · lieu</th><th class="nosort">Intitulé · thématique</th><th class="nosort">Dates</th><th class="nosort">Formateur·rices</th><th class="nosort">État</th></tr></thead><tbody>${L.map(x => `<tr class="click" data-s="${x.id}">
-        <td><span class="badge b-vio">${esc(FT[x.type]?.court || x.type)}</span>${liaisonsOf(x).map(k => ` <span class="badge b-info">${esc((LIAISONS.find(l => l[0] === k) || [])[2] || k)}</span>`).join('')}</td><td>${esc(zoneLabel(x.zone))}</td>
-        <td>${x.type === 'fil' ? `<b>${esc(etabNom(x.uai) || '—')}</b><div class="small muted">${x.uai && db.etabs[x.uai] ? esc(db.etabs[x.uai].commune) : ''}${lieuTxt(x) !== etabNom(x.uai) ? ' · lieu : ' + esc(lieuTxt(x)) : ''}</div>` : `<b>${esc(x.organisme || '—')}</b><div class="small muted">${esc(lieuTxt(x))}</div>`}</td>
-        <td class="small">${esc(x.intitule || '')}${x.thematique ? `<div class="muted">${esc(x.thematique)}</div>` : ''}</td><td class="small">${esc(datesTxt(x))}${x.duree || x.format || heuresDe(x) ? `<div class="muted">${esc([x.format, heuresDe(x) ? fmtH(heuresDe(x)) : x.duree].filter(Boolean).join(' · '))}</div>` : ''}</td>
-        <td class="small">${(x.formateurs || []).map(id => db.trainers[id] ? esc(db.trainers[id].prenom + ' ' + db.trainers[id].nom) : '').filter(Boolean).join('<br>')}${x.intervenants ? `<div class="muted">+ ${esc(x.intervenants)}</div>` : ''}</td>
-        <td><span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucune session pour cette année.</td></tr>'}</tbody>`;
-      $$('#stbl [data-s]').forEach(tr => tr.onclick = () => editSession(tr.dataset.s, draw));
-    };
-    $('#sq').oninput = e => { s.sq = e.target.value; draw(); };
-    [['#stype', 'stype'], ['#szone', 'szone'], ['#setat', 'setat']].forEach(([sel, k]) => $(sel).onchange = e => { s[k] = e.target.value; draw(); });
-    $('#sadd').onclick = () => editSession(null, () => VIEWS.trainers());
-    $('#slists').onclick = () => editListes(() => VIEWS.trainers());
-    $('#sexp').onclick = () => download(`sessions_${y}_${IX.today}.csv`, toCSV([['Type', 'Zone', 'Établissement demandeur (FIL)', 'UAI', 'Organisme support', 'Modalité', 'Lieu', 'Lien visio', 'Dates et horaires', 'Heures', 'Liaisons', 'Intitulé', 'Thématique', 'Formateur·rices', 'Autres intervenant·es', 'Participant·es', 'État', 'Note'],
-      ...rows().map(x => [FT[x.type]?.label, x.zone, etabNom(x.uai), x.uai, x.organisme || '', x.format || '', lieuTxt(x), x.visio || '', datesTxt(x), heuresDe(x) || '', liaisonsOf(x).map(k => (LIAISONS.find(l => l[0] === k) || [])[2]).join(', '), x.intitule, x.thematique,
-        (x.formateurs || []).map(id => db.trainers[id] ? db.trainers[id].prenom + ' ' + db.trainers[id].nom : '').join(', '), x.intervenants, (x.participants || []).map(id => db.trainers[id] ? db.trainers[id].prenom + ' ' + db.trainers[id].nom : '').join(', '), x.etat, x.note])]), 'text/csv;charset=utf-8');
-    draw(); return;
   }
 
   /* ---- Sondage / vœux ---- */
@@ -2244,14 +2251,14 @@ VIEWS.trainers = function () {
   const allYears = [...new Set([...Object.values(db.trainers).flatMap(t => Object.keys(t.vivier || {})), ...Object.values(db.sessions).map(x => x.annee)])].filter(Boolean).sort().reverse();
   const suivies = () => Object.values(db.trainers).flatMap(t => suiviesOf(t).map(f => ({t, f})));
   const formationsList = [...new Set(suivies().map(x => x.f.intitule))].sort(cmp);
-  body.innerHTML = `<div class="card"><div class="filters">
+  body.innerHTML = `${s.sub === 'formations' ? formateursAFormer(y) : ''}<div class="card">${s.sub === 'annuaire' ? porteeHTML('annuaire') : '<h2>Qui a suivi quoi</h2>'}<div class="filters">
     <label class="f">Rechercher<input type="search" id="tq" value="${esc(s.q)}" placeholder="Nom, fonction, établissement, observation…"></label>
     <label class="f">Département<select id="tdep">${opt([...DEPS, ...DEP_EXTRA], s.dep)}</select></label>
     ${s.sub === 'annuaire' ? `<label class="f">Année d'intervention<select id="tyr">${opt(allYears, s.yr, 'Toutes')}</select></label>
       <label class="f">Profil<select id="tprof">${opt(['Formateur·rices', 'Potentiel·les'], s.prof, 'Tous')}</select></label>` : `<label class="f">Année<select id="tyr">${opt(allYears, s.yr, 'Toutes')}</select></label>
       <label class="f">Formation<select id="tform" style="max-width:360px">${opt(formationsList, s.form, 'Toutes')}</select></label>`}
     <div class="spacer"></div><button class="btn" id="tmail">Copier les adresses</button>
-    ${s.sub === 'annuaire' ? '<button class="btn" id="tpot">+ Formateur·rice potentiel·le</button><button class="btn primary" id="tadd">+ Ajouter</button>' : '<button class="btn primary" id="tfadd">+ Nouvelle formation suivie</button>'}</div>
+    ${s.sub === 'annuaire' ? '<button class="btn" id="tpot">+ Formateur·rice potentiel·le</button><button class="btn primary" id="tadd">+ Ajouter</button>' : '<button class="btn" id="tfadd">+ Nouvelle formation suivie</button>'}</div>
     ${s.sub === 'annuaire' ? '' : '<p class="hint" style="margin:0 0 8px">Les formations suivies se renseignent dans les sessions (rubrique « Participant·es »). Ajoutez ici une formation, puis cochez les personnes qui l’ont suivie.</p>'}
     <div class="small muted" id="tcount" style="margin-bottom:8px"></div><div class="tbl-wrap"><table id="ttbl"></table></div></div>`;
   const match = t => (!s.dep || t.dep === s.dep) && (!s.q || norm([t.nom, t.prenom, t.fonction, t.lieu, t._mail, t.note, ...(t.obs || []).map(o => o.texte)].join(' ')).includes(norm(s.q)));
@@ -2260,6 +2267,7 @@ VIEWS.trainers = function () {
     ? Object.values(db.trainers).filter(t => match(t) && (!s.yr || intervient(t, s.yr)) && (!s.prof || (s.prof === 'Potentiel·les' ? t.potentiel : !t.potentiel))).sort((a, b) => cmp(a.nom, b.nom))
     : suivies().filter(x => match(x.t) && (!s.form || x.f.intitule === s.form) && (!s.yr || x.f.annee === s.yr)).sort((a, b) => cmp(b.f.annee, a.f.annee) || cmp(a.f.intitule, b.f.intitule) || cmp(a.t.nom, b.t.nom));
   const interv = t => { const by = {}; sessionsOf(t.id).filter(x => x.etat !== 'Annulée').forEach(x => { const b = by[x.annee] = by[x.annee] || {n: 0, h: 0}; b.n++; b.h += heuresDe(x); }); return by; };
+  if (s.sub === 'annuaire') lierPortee(); else lierAFormer(y);
   const draw = () => {
     const L = rows(); $('#tcount').textContent = plural(L.length, 'ligne');
     $('#ttbl').innerHTML = s.sub === 'annuaire'
@@ -2335,12 +2343,12 @@ function editTrainer(id, after, preset) {
         <select id="nfs" style="flex:1;min-width:0;width:100%"><option value="">Inscrire à une formation…</option>${Object.values(db.sessions).sort((a, b) => cmp(b.annee, a.annee) || cmp(a.intitule, b.intitule)).map(x => `<option value="${x.id}">${esc(sessLabel(x))}</option>`).join('')}</select>
         <button class="btn small" id="nfadd">Ajouter</button>
       </div>
-      <div class="small muted" style="margin-top:4px">Une formation absente de la liste se crée dans l'onglet « Formations suivies » (bouton « + Nouvelle formation suivie »).</div>
+      <div class="small muted" style="margin-top:4px">Une formation absente de la liste se crée dans « Formation des formateurs ».</div>
       </div>
       <div>
       <div class="section-t">Formations assurées <span class="muted" style="text-transform:none;font-weight:500">(en tant que formateur·rice)</span></div>
       ${(() => { const A = id ? sessionsOf(id).sort((a, b) => cmp(b.annee, a.annee) || cmp(a.type, b.type)) : [];
-        if (!A.length) return '<div class="muted small">Aucune session affectée. On affecte un·e formateur·rice depuis la fiche d’une session (onglet « Sessions »).</div>';
+        if (!A.length) return '<div class="muted small">Aucune session affectée. On affecte un·e formateur·rice depuis « Offre de formation ».</div>';
         const tot = A.filter(x => x.etat !== 'Annulée').reduce((a, x) => a + heuresDe(x), 0);
         return A.map(x => `<div class="row small" style="padding:4px 0;border-bottom:1px dashed var(--line)"><b>${esc(x.annee)}</b> <span class="badge b-vio">${esc(FT[x.type]?.court || x.type)}</span> <a href="#" data-gose="${x.id}">${esc(x.intitule || lieuTxt(x) || 'Session')}</a><span class="muted">${esc(datesTxt(x))}</span><div class="spacer"></div><span>${heuresDe(x) ? fmtH(heuresDe(x)) : ''}</span> <span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span></div>`).join('')
           + `<div class="small" style="margin-top:6px"><b>Total : ${plural(A.length, 'session')} · ${fmtH(tot)}</b></div>`; })()}
@@ -2464,12 +2472,14 @@ function editSession(id, after, preset) {
   const x = id ? JSON.parse(ser(db.sessions[id])) : {id: null, annee: y, type: 'fil', zone: '44', uai: '', lieuUai: '', lieu: '', organisme: '', visio: '', intitule: '', thematique: '', besoins: '', format: 'Présentiel', dates: [], date: '', duree: '', liaisons: [],
     formateurs: [], intervenants: '', participants: [], mobilisables: [], sollicitations: [], journal: '', etat: 'En recherche', note: '', ...(preset || {})};
   delete x.suivie;
+  const souhaits = new Map(id ? Object.values(db.placements).filter(w => w.session === id).map(w => [w.formateur, w]) : []);
+  const proches = () => { const y1 = Object.values(db.trainers).some(t => inPool(t, x.annee)) ? x.annee : prevYearWith(yearsWith('trainers', t => Object.keys(t.vivier || {})), x.annee); return t => (y1 && inPool(t, y1)) || souhaits.has(t.id) || (x.formateurs || []).includes(t.id); };
   x.sollicitations = x.sollicitations || []; x.dates = (x.dates || []).map(d => ({...d})); x.liaisons = liaisonsOf(x); x.participants = x.participants || []; x.mobilisables = x.mobilisables || [];
   if (!FT[x.type]) x.type = 'autre';
-  const pool = () => Object.values(db.trainers).filter(t => inPool(t, x.annee) || (x.formateurs || []).includes(t.id))
+  const pool = () => Object.values(db.trainers).filter(proches())
     .map(t => ({t, pos: ((t.vivier[x.annee] || {}).positions || []).some(p => p.type === x.type && p.zone === x.zone), n: sessionsOf(t.id, x.annee).length}))
-    .sort((a, b) => (b.pos - a.pos) || cmp(a.t.nom, b.t.nom));
-  const trList = () => pool().map(({t, pos, n}) => `<label><input type="checkbox" data-ft="${t.id}" ${(x.formateurs || []).includes(t.id) ? 'checked' : ''}><span><b>${esc(t.nom)}</b> ${esc(t.prenom)} <span class="small muted">${esc(t.dep)}${n ? ' · ' + plural(n, 'session') : ''}</span> ${pos ? '<span class="badge b-ok">engagé·e sur ce type</span>' : ''}</span></label>`).join('');
+    .sort((a, b) => (souhaits.has(b.t.id) - souhaits.has(a.t.id)) || (b.pos - a.pos) || cmp(a.t.nom, b.t.nom));
+  const trList = () => pool().map(({t, pos, n}) => `<label><input type="checkbox" data-ft="${t.id}" ${(x.formateurs || []).includes(t.id) ? 'checked' : ''}><span><b>${esc(t.nom)}</b> ${esc(t.prenom)} <span class="small muted">${esc(t.dep)}${n ? ' · ' + plural(n, 'session') : ''}</span> ${souhaits.has(t.id) ? `<span class="badge b-info">souhaite animer</span>${souhaits.get(t.id).message ? ` <span class="small">« ${esc(souhaits.get(t.id).message)} »</span>` : ''}` : ''}${pos ? ' <span class="badge b-ok">engagé·e sur ce type</span>' : ''}</span></label>`).join('');
   const paList = () => Object.values(db.trainers).sort((a, b) => (x.participants.includes(b.id) - x.participants.includes(a.id)) || cmp(a.nom, b.nom)).map(t => `<div class="row" style="padding:2px 0"><label style="flex:1;margin:0"><input type="checkbox" data-pa="${t.id}" ${x.participants.includes(t.id) ? 'checked' : ''}><span><b>${esc(t.nom)}</b> ${esc(t.prenom)} <span class="small muted">${esc(t.dep)}${t.potentiel ? ' · potentiel·le' : ''}</span></span></label><label class="ck small" style="margin:0"><input type="checkbox" data-mo="${t.id}" ${x.mobilisables.includes(t.id) ? 'checked' : ''}><span>mobilisable</span></label></div>`).join('');
   const solRows = () => x.sollicitations.map((so, i) => `<div class="row small" style="padding:3px 0;border-bottom:1px dashed var(--line)"><b>${esc(so.date)}</b> ${esc(db.trainers[so.tid] ? db.trainers[so.tid].prenom + ' ' + db.trainers[so.tid].nom : so.nom || '')} <span class="badge ${so.rep === 'Acceptée' ? 'b-ok' : so.rep === 'Refusée' ? 'b-bad' : 'b-grey'}">${esc(so.rep)}</span><div class="spacer"></div><button class="btn small danger" data-sol="${i}">×</button></div>`).join('') || '<div class="small muted">Aucune sollicitation enregistrée.</div>';
   const dateRows = () => x.dates.map((d, i) => `<tr><td><input type="date" data-dd="${i}" value="${esc(d.date || '')}"></td><td><input type="time" data-db="${i}" value="${esc(d.debut || '')}" step="300"></td><td><input type="time" data-df="${i}" value="${esc(d.fin || '')}" step="300"></td>
@@ -2478,6 +2488,8 @@ function editSession(id, after, preset) {
   const totalH = () => x.dates.reduce((a, d) => a + dureeLigne(d), 0);
   modal(`<header><h3>${id ? 'Session de formation' : preset && preset.suivie ? 'Nouvelle formation suivie' : 'Nouvelle session de formation'}</h3><button class="x" data-close>×</button></header>
     <div class="body">
+      <label class="f">Intitulé<input type="text" id="sin" value="${esc(x.intitule)}"></label>
+      <label class="f" style="margin:10px 0 12px">Thématique${selAutre('sth', listeOf('thematiques'), x.thematique, 'Nouvelle thématique')}</label>
       <div class="form-grid">
         <label class="f">Type<select id="sty">${FTYPES.map(f => `<option value="${f.k}" ${f.k === x.type ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}</select><a href="#" class="small" id="stynew" style="margin-top:4px">+ créer un type de formation</a></label>
         <label class="f">Zone<select id="szo"></select></label>
@@ -2486,6 +2498,11 @@ function editSession(id, after, preset) {
       </div>
       <div id="sfil" style="margin-top:10px"><label class="f">Établissement demandeur${etabPickerHTML('suai', x.uai)}</label></div>
       <div id="sorg" style="margin-top:10px;max-width:420px"><label class="f">Organisme support${selAutre('sor', listeOf('organismes'), x.organisme, 'Ex. PRAF EFG, PRAF DRAEAC…')}</label></div>
+      <div id="soff"><div class="section-t">Cadre fixé par les co-pilotes</div><div class="form-grid">
+        <label class="f">Visible par<select id="sdi">${Object.entries(DIFFUSIONS).map(([k, v]) => `<option value="${k}" ${k === diffusionDe(x) ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></label>
+        <label class="f">Dates possibles, du<input type="date" id="sfd" value="${esc(x.debutMin || '')}"></label><label class="f">au<input type="date" id="sff" value="${esc(x.finMax || '')}"></label>
+        <label class="f">Formateur·rices attendu·es<input type="number" id="snb" min="1" max="20" value="${esc(x.nbForm || '')}"></label></div>
+        <label class="f" style="margin-top:10px">Lien d’inscription (facultatif)<input type="url" id="sli2" value="${esc(x.lienInsc || '')}" placeholder="https://…"></label></div>
       <div class="section-t">Modalité, lieu et dates</div>
       <div class="form-grid">
         <label class="f">Modalité<select id="sfmt">${['Présentiel', 'Distanciel', 'Hybride'].map(f => `<option ${f === (x.format || 'Présentiel') ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
@@ -2500,9 +2517,6 @@ function editSession(id, after, preset) {
       ${x.date && !x.dates.length ? `<div class="small muted" style="margin-top:6px">Date saisie auparavant : « ${esc(x.date)} »</div>` : ''}
       <label class="f" id="sdur" style="margin-top:8px;max-width:420px">Durée prévue, si les horaires ne sont pas encore connus<input type="text" id="sdu" value="${esc(x.duree)}" placeholder="1 jour, 3 h, 2 × 2 h…"></label>
       <div class="row" style="gap:20px;margin-top:12px">${LIAISONS.map(([k, l]) => `<label class="ck"><input type="checkbox" data-li="${k}" ${x.liaisons.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
-      <div class="section-t">Contenu</div>
-      <label class="f">Intitulé<input type="text" id="sin" value="${esc(x.intitule)}"></label>
-      <label class="f" style="margin-top:10px">Thématique${selAutre('sth', listeOf('thematiques'), x.thematique, 'Nouvelle thématique')}</label>
       <label class="f" style="margin-top:10px">Besoins identifiés · descriptif<textarea id="sbe" rows="3">${esc(x.besoins)}</textarea></label>
       <div class="section-t">Formateur·rices</div>
       <div class="list-box" id="sfl" style="max-height:220px">${trList()}</div>
@@ -2511,9 +2525,9 @@ function editSession(id, after, preset) {
         <input type="search" id="spq" placeholder="Filtrer…" style="margin:8px 0;max-width:280px">
         <div class="list-box" id="spl" style="max-height:240px">${paList()}</div>
         <div class="small muted" style="margin-top:4px">Ces personnes voient cette formation dans « Formations suivies » de leur fiche.</div></details>
-      <div class="section-t">Sollicitations</div>
+      <details ${x.sollicitations.length ? 'open' : ''} style="margin-top:14px"><summary class="section-t" style="cursor:pointer;margin:0">Sollicitations (${x.sollicitations.length})</summary>
       <div id="ssl">${solRows()}</div>
-      <div class="row" style="margin-top:6px"><input type="date" id="nsd" value="${IX.today}"><select id="nst" style="max-width:240px">${pool().map(({t}) => `<option value="${t.id}">${esc(t.nom + ' ' + t.prenom)}</option>`).join('')}</select><select id="nsr">${REPONSES.map(r => `<option>${r}</option>`).join('')}</select><button class="btn small" id="nsadd">Ajouter</button></div>
+      <div class="row" style="margin-top:6px"><input type="date" id="nsd" value="${IX.today}"><select id="nst" style="max-width:240px">${pool().map(({t}) => `<option value="${t.id}">${esc(t.nom + ' ' + t.prenom)}</option>`).join('')}</select><select id="nsr">${REPONSES.map(r => `<option>${r}</option>`).join('')}</select><button class="btn small" id="nsadd">Ajouter</button></div></details>
       ${x.journal ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer">Historique repris du tableau d'origine</summary><pre class="small" style="white-space:pre-wrap;background:#faf9fd;padding:8px;border-radius:8px">${esc(x.journal)}</pre></details>` : ''}
       <label class="f" style="margin-top:10px">Note<textarea id="sno" rows="2">${esc(x.note || '')}</textarea></label>
     </div>
@@ -2523,7 +2537,7 @@ function editSession(id, after, preset) {
     const fillZones = () => { const zs = FT[$('#sty', bg).value].zones; if (!zs.includes(x.zone)) x.zone = zs[0]; $('#szo', bg).innerHTML = zs.map(z => `<option value="${z}" ${z === x.zone ? 'selected' : ''}>${esc(zoneLabel(z))}</option>`).join(''); };
     const showParts = () => {
       const fil = $('#sty', bg).value === 'fil', f = $('#sfmt', bg).value;
-      $('#sfil', bg).style.display = fil ? '' : 'none'; $('#sorg', bg).style.display = fil ? 'none' : '';
+      $('#sfil', bg).style.display = fil ? '' : 'none'; $('#sorg', bg).style.display = fil ? 'none' : ''; $('#soff', bg).style.display = dansOffre($('#sty', bg).value) ? '' : 'none';
       $('#slieu', bg).style.display = f === 'Distanciel' ? 'none' : ''; $('#svis', bg).style.display = f === 'Présentiel' ? 'none' : '';
       const dem = fil ? readPick($('#suai', bg).value) : '';
       $('#slu-h', bg).textContent = dem && !readPick($('#slu', bg).value) && !$('#sli', bg).value.trim() ? 'Vide : la formation a lieu dans l’établissement demandeur.' : '';
@@ -2581,7 +2595,13 @@ function editSession(id, after, preset) {
       delete rec.lec; delete rec.heures;
       rec.mobilisables = rec.mobilisables.filter(z => rec.participants.includes(z));
       if (rec.dates.length) rec.date = '';
+      if (dansOffre(rec.type)) {
+        const lien = $('#sli2', bg).value.trim(); if (lien && !/^https?:\/\//.test(lien)) return uiAlert('Le lien d’inscription doit commencer par https://');
+        Object.assign(rec, {diffusion: $('#sdi', bg).value, debutMin: $('#sfd', bg).value, finMax: $('#sff', bg).value, nbForm: $('#snb', bg).value, lienInsc: lien});
+        if (rec.debutMin && rec.finMax && rec.finMax < rec.debutMin) return uiAlert('La fin de la fourchette est avant son début.');
+      } else Object.assign(rec, {diffusion: '', debutMin: '', finMax: '', nbForm: '', lienInsc: ''});
       if (rec.etat === 'En recherche' && rec.formateurs.length) rec.etat = 'Prévue';
+      if (rec.etat === 'À planifier' && rec.formateurs.length && rec.dates.length) rec.etat = 'Prévue';
       addToListe('organismes', rec.organisme); addToListe('thematiques', rec.thematique);
       db.sessions[rec.id] = rec; save(); close(); toast('Session enregistrée'); after && after();
     };
@@ -2996,7 +3016,7 @@ const TUILES = {
   monetab: ['vert', 'lieu', 'Mon établissement', 'Référent·e, label, formations, actions'], etabs: ['vert', 'gens', 'Les référents', 'Établissements et personnes'], confirm: ['vert', 'oeil', 'Confirmer les référents', 'Qui a répondu, qui relancer'],
   labels: ['vert', 'label', 'Label EFG', 'Candidatures et renouvellements'], moncand: ['vert', 'label', 'Candidater au label', 'Mon dossier et son avancement'],
   expo: ['vert', 'expo', 'Expoquiz', 'Disponibilités et réservations'], actions: ['vert', 'idee', 'Actions et partenariats', 'Partager une initiative'],
-  maform: ['ocre', 'gens', 'Ma fiche', 'Mes coordonnées et mes sessions'], offre: ['ocre', 'chapeau', 'Formation', 'Les formations de l’année'], trainers: ['ocre', 'gens', 'Formateurs', 'Vivier, vœux, sessions'], reperage: ['ocre', 'oeil', 'Repérer un formateur', 'Proposer une personne'],
+  maform: ['ocre', 'gens', 'Ma fiche', 'Mes coordonnées et mes engagements'], offre: ['ocre', 'chapeau', 'Offre de formation', 'Définir, animer, proposer'], trainers: ['ocre', 'gens', 'Formateurs', 'L’équipe et sa formation'], reperage: ['ocre', 'oeil', 'Repérer un formateur', 'Proposer une personne'],
   comm: ['ocre', 'lettre', 'Communication', 'Écrire au bon public']
 };
 const RUB_ACCUEIL = ['site', 'cadre', 'themes', 'referents', 'partenaires', 'journee', 'newsletter'];
@@ -3013,6 +3033,7 @@ function bandeauAFaire() {
   li(n('resas', r => r.etat === 'Demandée'), ['réservation Expoquiz à valider', 'réservations Expoquiz à valider'], 'expo');
   li(n('cands', c => c.etat === 'Déposée' && c.par), ['candidature au label à instruire', 'candidatures au label à instruire'], 'labels');
   li(n('reperages', r => r.etat === 'Proposé'), ['personne proposée pour le vivier', 'personnes proposées pour le vivier'], 'reperage');
+  li(n('placements', w => { const x = db.sessions[w.session]; return x && x.diffusion === 'Formateurs' && !(x.formateurs || []).includes(w.formateur); }), ['souhait d’animation à étudier', 'souhaits d’animation à étudier'], 'offre');
   li(n('actions', a => a.publication === 'Proposée'), ['action à relire', 'actions à relire'], 'actions');
   li(aIntegrer(y).length, ['nom de référent·e à reporter', 'noms de référent·es à reporter'], 'confirm');
   return (PROPRIO && !REGLES_OK ? `<div class="warnbox" style="margin-bottom:14px"><b>Dernière étape de la mise à jour :</b> posez les nouvelles règles d'accès dans <a href="#" data-tuile="params">Paramètres</a> avant d'inviter qui que ce soit.</div>` : '') + (L.length ? `<div class="note" style="margin-bottom:14px"><b>Reçu du réseau :</b> ${L.join(' · ')}</div>` : '');
@@ -3021,7 +3042,7 @@ function accueilReseau() {
   const e = monEtab(), roles = ME.profils.map(p => PROFILS[p][0]).join(', ');
   $('#view').innerHTML = `<div class="card"><h2 style="font-size:19px">Bonjour ${esc(ME.nom)}</h2>
     <p class="muted" style="margin:0">${esc(roles || 'Aucun profil n’est encore ouvert pour vous.')}${aLeProfil('Departement') ? ' · ' + esc(ME.dep) : ''}${e ? ' · ' + esc(etabLabel(e)) : ''}</p></div>
-    ${tuilesHTML()}<div id="indic"></div>`;
+    ${tuilesHTML().replace('Définir, animer, proposer', aLeProfil('Formateur') ? 'Choisir les formations à animer' : 'Les formations proposées')}<div id="indic"></div>`;
   lierTuiles();
   if (aLeProfil('Departement')) afficherIndicateurs();
 }
@@ -3229,6 +3250,13 @@ VIEWS.reperage = function () {
     <div class="card"><h2>${academique() ? 'Personnes proposées' : 'Mes propositions'}</h2>${L.length ? `<table style="margin-top:8px"><tbody>${L.map(r => `<tr><td><b>${esc(fullName(r))}</b><div class="small muted">${esc([r.fonction, etabNom(r.uai), r.dep].filter(Boolean).join(' · '))}</div><div class="small">${esc(r.email)}</div></td>
       <td class="small">${esc((r.competences || []).join(', '))}${r.motif ? `<div class="muted">${esc(r.motif)}</div>` : ''}${r.accord ? '' : '<div class="muted">La personne n’est pas encore prévenue.</div>'}</td><td><span class="badge ${REP_ETATS[r.etat] || 'b-grey'}">${esc(r.etat)}</span>${academique() ? `<div class="small muted">par ${esc(r.par)}</div>` : ''}</td>
       ${peutEcrire() ? `<td style="text-align:right;white-space:nowrap">${r.etat !== 'Au vivier' ? `<button class="btn small primary" data-viv="${r.id}">Ajouter au vivier</button> <button class="btn small" data-ret="${r.id}|${r.etat === 'Proposé' ? 'Contacté' : 'Sans suite'}">${r.etat === 'Proposé' ? 'Marquer contacté·e' : 'Sans suite'}</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table>` : '<div class="muted small" style="margin-top:8px">Aucune proposition pour l’instant.</div>'}</div>`;
+  if (academique()) {
+    const P = Object.values(db.trainers).filter(t => t.potentiel).sort((a, b) => cmp(a.nom, b.nom)), M = Object.values(db.sessions).filter(x => x.annee === state.annee && manqueFormateur(x));
+    const parZone = ZONES.map(z => [z, M.filter(x => x.zone === z).length]).filter(x => x[1]);
+    $('#view').insertAdjacentHTML('beforeend', `${parZone.length ? `<div class="note" style="margin-bottom:14px"><b>Où chercher en priorité :</b> ${parZone.map(([z, k]) => `${esc(ZONE_NOM(z))} (${plural(k, 'formation')} sans formateur·rice)`).join(', ')}.</div>` : ''}
+      <div class="card"><h2>Personnes repérées, pas encore dans l’équipe</h2>${P.length ? `<table style="margin-top:8px"><tbody>${P.map(t => `<tr class="click" data-pt="${t.id}"><td><b>${esc(fullName(t))}</b><div class="small muted">${esc([t.fonction, etabNom(t.uai) || t.lieu, t.dep].filter(Boolean).join(' · '))}</div></td><td class="small">${esc(t.note || '')}</td></tr>`).join('')}</tbody></table>` : '<div class="muted small" style="margin-top:8px">Personne pour l’instant.</div>'}</div>`);
+    $$('[data-pt]').forEach(a => a.onclick = () => editTrainer(a.dataset.pt, VIEWS.reperage));
+  }
   const n = $('#rpN'); if (n) n.onclick = editReperage;
   $$('[data-ret]').forEach(b => b.onclick = () => { const [id, etat] = b.dataset.ret.split('|'); ecrire('reperages', id, {etat}); });
   $$('[data-viv]').forEach(b => b.onclick = async () => {
@@ -3254,12 +3282,137 @@ function editReperage() {
 }
 
 /* ---------- offre de formation et espace formateur ---------- */
-const ligneSession = x => `<tr><td><b>${esc(x.intitule || FT[x.type]?.label || 'Formation')}</b><div class="small muted">${esc(FT[x.type]?.label || '')}</div></td><td class="small">${esc(datesTxt(x) || 'date à venir')}</td><td class="small">${esc(lieuTxt(x) || '—')}<div class="muted">${esc(zoneLabel(x.zone || ''))}</div></td><td><span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span></td></tr>`;
+const ligneSession = x => `<tr><td><b>${esc(x.intitule || FT[x.type]?.label || 'Formation')}</b><div class="small muted">${esc(FT[x.type]?.label || '')}</div>${/^https?:\/\//.test(x.lienInsc || '') ? `<a class="small" href="${esc(x.lienInsc)}" target="_blank" rel="noopener">S’inscrire</a>` : ''}</td><td class="small">${esc(datesTxt(x) || 'date à venir')}</td><td class="small">${esc(lieuTxt(x) || '—')}<div class="muted">${esc(zoneLabel(x.zone || ''))}</div></td><td><span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span></td></tr>`;
 const tableSessions = (L, vide) => L.length ? `<table style="margin-top:8px"><thead><tr><th class="nosort">Formation</th><th class="nosort">Dates</th><th class="nosort">Lieu</th><th class="nosort">État</th></tr></thead><tbody>${L.map(ligneSession).join('')}</tbody></table>` : `<div class="muted small" style="margin-top:8px">${vide}</div>`;
-VIEWS.offre = function () {
-  const L = Object.values(db.sessions).filter(x => x.annee === state.annee && !['fil', 'pilotage'].includes(x.type) && x.etat !== 'Annulée').sort((a, b) => cmp((a.dates || [])[0]?.date || '9', (b.dates || [])[0]?.date || '9'));
-  $('#view').innerHTML = titreModule('Offre de formation ' + esc(state.annee), 'L’inscription se fait dans les applications de l’EAFC.') + `<div class="card">${tableSessions(L, 'Aucune formation enregistrée pour cette année.')}</div>`;
-};
+/* Offre : les co-pilotes définissent les formations, les formateur·rices se placent puis fixent le lieu et les dates, et l'offre est proposée à tous.
+   Une formation enregistrée avant ces réglages (diffusion vide) reste visible comme avant. */
+const DIFFUSIONS = {Copilotes: ['En préparation', 'Les co-pilotes seulement', 'b-grey'], Formateurs: ['Ouverte aux formateurs', 'Les formateur·rices aussi', 'b-info'], 'Proposée': ['Proposée à tous', 'Tout le monde', 'b-ok']};
+const diffusionDe = x => x.diffusion || 'Proposée';
+const HORS_OFFRE = ['fil', 'pilotage', 'fdf', 'label'], dansOffre = type => !HORS_OFFRE.includes(type);
+const ZONE_NOM = z => z === 'Acad.' ? 'académie' : Object.keys(ZONE_OF_DEP).find(d => ZONE_OF_DEP[d] === z) || z;
+const fourchette = x => x.debutMin && x.finMax ? `entre le ${fmtD(x.debutMin)} et le ${fmtD(x.finMax)}` : x.debutMin ? `à partir du ${fmtD(x.debutMin)}` : x.finMax ? `jusqu’au ${fmtD(x.finMax)}` : '';
+const horsFourchette = x => (x.dates || []).some(d => d.date && ((x.debutMin && d.date < x.debutMin) || (x.finMax && d.date > x.finMax)));
+const aVenir = x => !['Annulée', 'Réalisée'].includes(x.etat);
+const manqueFormateur = x => aVenir(x) && !['pilotage', 'fdf', 'label'].includes(x.type) && !x.intervenants && (x.formateurs || []).length < (+x.nbForm || 1);
+const manqueDate = x => aVenir(x) && !datesTxt(x), manqueLieu = x => aVenir(x) && !lieuTxt(x) && x.format !== 'Distanciel';
+const souhaitsDe = x => Object.values(db.placements).filter(w => w.session === x.id && db.trainers[w.formateur] && !(x.formateurs || []).includes(w.formateur));
+const ATTENTIONS = {formateur: ['Sans formateur·rice', manqueFormateur], souhait: ['Souhaits à étudier', x => aVenir(x) && souhaitsDe(x).length > 0], date: ['Sans date', manqueDate], lieu: ['Sans lieu', manqueLieu], hors: ['Dates hors fourchette', x => aVenir(x) && horsFourchette(x)], realisee: ['Réalisées', x => x.etat === 'Réalisée']};
+const nomsFormateurs = x => (x.formateurs || []).map(id => db.trainers[id]).filter(Boolean).map(t => `${t.prenom} ${t.nom}`);
+VIEWS.offre = () => academique() ? offreGestion() : offreReseau();
+
+function offreGestion() {
+  const s = state.offre = state.offre || {groupe: 'offre', att: '', zone: '', q: ''}, y = state.annee, peut = peutEcrire(), redo = () => VIEWS.offre();
+  const G = {offre: ['Offre académique', x => dansOffre(x.type)], fil: ['FIL', x => x.type === 'fil'], autres: ['Formateurs, label, pilotage', x => ['fdf', 'label', 'pilotage'].includes(x.type)]};
+  const S = Object.values(db.sessions).filter(x => x.annee === y), duGroupe = S.filter(G[s.groupe][1]);
+  const prochaine = y === schoolYear(todayISO()) ? nextYear(y) : '';
+  $('#view').innerHTML = titreModule('Offre de formation ' + esc(y), 'Une ligne par formation. Cliquez dessus pour choisir qui l’anime, son lieu et ses dates.',
+      `${prochaine ? `<button class="btn" id="oNext">Aller à ${esc(prochaine)}</button>` : ''}${peut ? `<button class="btn primary" id="oAdd">+ ${s.groupe === 'fil' ? 'Nouvelle FIL' : 'Nouvelle formation'}</button>` : ''}`) + `
+    ${subTabs('ogr', Object.entries(G).map(([k, g]) => [k, `${g[0]} (${S.filter(g[1]).length})`]), s.groupe)}
+    ${s.groupe === 'offre' && duGroupe.length ? `<div class="card"><div class="row"><div>${Object.entries(DIFFUSIONS).map(([k, v]) => `<span class="badge ${v[2]}">${v[0]} : ${duGroupe.filter(x => x.etat !== 'Annulée' && diffusionDe(x) === k).length}</span>`).join(' ')}</div><div class="spacer"></div>
+      ${peut ? '<button class="btn" id="oForm">Ouvrir aux formateurs</button><button class="btn" id="oTous">Proposer à tous</button>' : ''}<button class="btn" id="oMail">Adresses des formateurs</button></div></div>` : ''}
+    <div class="card"><div class="filters">
+      <label class="f">Rechercher<input type="search" id="oq" value="${esc(s.q)}" placeholder="Intitulé, lieu, formateur…"></label>
+      <label class="f">Afficher<select id="oatt"><option value="">Tout</option>${Object.entries(ATTENTIONS).map(([k, a]) => `<option value="${k}" ${s.att === k ? 'selected' : ''}>${a[0]} (${duGroupe.filter(a[1]).length})</option>`).join('')}</select></label>
+      <label class="f">Zone<select id="ozone"><option value="">Toutes</option>${ZONES.map(z => `<option value="${z}" ${s.zone === z ? 'selected' : ''}>${esc(ZONE_NOM(z))}</option>`).join('')}</select></label>
+      <div class="spacer"></div>${peut ? '<button class="btn" id="olists">Listes…</button>' : ''}<button class="btn" id="oexp">Exporter (Excel)</button></div>
+      <div class="small muted" id="ocount" style="margin-bottom:8px"></div><div class="tbl-wrap"><table id="otbl"></table></div></div>`;
+  const rows = () => duGroupe.filter(x => (!s.att || ATTENTIONS[s.att][1](x)) && (!s.zone || x.zone === s.zone)
+      && (!s.q || norm([x.intitule, x.thematique, FT[x.type]?.label, lieuTxt(x), etabNom(x.uai), x.organisme, x.intervenants, ...nomsFormateurs(x)].join(' ')).includes(norm(s.q))))
+    .sort((a, b) => cmp((a.dates || [])[0]?.date || a.debutMin || '9', (b.dates || [])[0]?.date || b.debutMin || '9') || cmp(a.intitule, b.intitule));
+  const manque = t => `<span class="badge b-warn">${t}</span>`;
+  const draw = () => {
+    const L = rows(), h = L.filter(x => x.etat !== 'Annulée').reduce((a, x) => a + heuresDe(x), 0);
+    $('#ocount').textContent = plural(L.length, 'formation') + (h ? ' · ' + fmtH(h) : '');
+    $('#otbl').innerHTML = `<thead><tr><th class="nosort">Formation</th><th class="nosort">Dates</th><th class="nosort">Lieu</th><th class="nosort">Qui anime</th><th class="nosort">État</th></tr></thead><tbody>${L.map(x => { const w = souhaitsDe(x).length, N = nomsFormateurs(x), f = fourchette(x);
+      return `<tr class="click" data-s="${x.id}"><td><a href="#"><b>${esc(x.intitule || x.thematique || FT[x.type]?.label || 'Formation')}</b></a><div class="small muted">${esc([FT[x.type]?.court, ZONE_NOM(x.zone), x.type === 'fil' ? etabNom(x.uai) : '', x.intitule ? x.thematique : ''].filter(Boolean).join(' · '))}</div></td>
+        <td class="small">${esc(datesTxt(x)) || (manqueDate(x) ? manque('À fixer') : '')}${f && (!datesTxt(x) || horsFourchette(x)) ? `<div class="muted">${esc(f)}</div>` : ''}${horsFourchette(x) ? manque('Hors fourchette') : ''}</td>
+        <td class="small">${esc(lieuTxt(x)) || (manqueLieu(x) ? manque('À trouver') : '')}</td>
+        <td class="small">${[...N, ...(x.intervenants ? [x.intervenants] : [])].map(esc).join('<br>')}${manqueFormateur(x) ? `<div>${manque(+x.nbForm > 1 ? `${N.length} sur ${+x.nbForm}` : 'À trouver')}</div>` : ''}${w && aVenir(x) ? `<div><span class="badge b-info">${plural(w, 'souhait')}</span></div>` : ''}</td>
+        <td><span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span>${dansOffre(x.type) ? `<div style="margin-top:3px"><span class="badge ${DIFFUSIONS[diffusionDe(x)][2]}">${DIFFUSIONS[diffusionDe(x)][0]}</span></div>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="5" class="empty">${duGroupe.length ? 'Aucune formation ne correspond.' : 'Aucune formation pour cette année.'}</td></tr>`}</tbody>`;
+    $$('#otbl [data-s]').forEach(tr => tr.onclick = ev => { ev.preventDefault(); editSession(tr.dataset.s, redo); });
+  };
+  const on = (q, f) => { const e = $(q); if (e) e.onclick = f; };
+  $$('#ogr button').forEach(b => b.onclick = () => { s.groupe = b.dataset.v; s.att = ''; redo(); });
+  $('#oq').oninput = e => { s.q = e.target.value; draw(); };
+  $('#oatt').onchange = e => { s.att = e.target.value; draw(); }; $('#ozone').onchange = e => { s.zone = e.target.value; draw(); };
+  on('#oNext', () => setYear(prochaine)); on('#olists', () => editListes(redo));
+  on('#oAdd', () => editSession(null, redo, s.groupe === 'fil' ? {} : s.groupe === 'autres' ? {type: 'label', zone: 'Acad.', etat: 'À planifier'} : {type: 'intercat', zone: 'Acad.', etat: 'À planifier', diffusion: 'Copilotes', nbForm: 1, organisme: 'PRAF EFG'}));
+  on('#oMail', () => { const A = Object.values(db.trainers), E = A.filter(t => inPool(t, y)); openAddressModal('Formatrices et formateurs', mailsOf((E.length ? E : A.filter(t => inPool(t, prevYearWith(yearsWith('trainers', t => Object.keys(t.vivier || {})), y) || ''))).map(t => t._mail))); });
+  const changer = (L, diffusion) => { L.forEach(x => { x.diffusion = diffusion; if (diffusion === 'Proposée' && ['À planifier', 'En recherche'].includes(x.etat)) x.etat = 'Prévue'; x.updatedAt = nowStamp(); }); save(); toast(plural(L.length, 'formation') + (L.length > 1 ? ' mises à jour' : ' mise à jour')); redo(); };
+  on('#oForm', async () => {
+    const L = duGroupe.filter(x => aVenir(x) && x.diffusion === 'Copilotes'), sans = L.filter(x => !x.debutMin || !x.finMax).length;
+    if (!L.length) return uiAlert('Aucune formation n’est en préparation.');
+    if (await uiConfirm(`Ouvrir ${plural(L.length, 'formation')} aux formateur·rices ? Ils et elles pourront indiquer celles qu’ils et elles souhaitent animer.${sans ? `\n\n${plural(sans, 'formation n’a', 'formations n’ont')} pas de fourchette de dates complète.` : ''}`)) changer(L, 'Formateurs');
+  });
+  on('#oTous', async () => {
+    const A = duGroupe.filter(x => aVenir(x) && ['Copilotes', 'Formateurs'].includes(x.diffusion)), L = A.filter(x => !manqueFormateur(x) && !manqueDate(x) && !manqueLieu(x) && !horsFourchette(x)), reste = A.length - L.length;
+    if (!L.length) return uiAlert(A.length ? 'Aucune formation n’est complète : il manque une personne pour animer, un lieu ou une date dans la fourchette.' : 'Toute l’offre est déjà proposée.');
+    if (await uiConfirm(`Proposer ${plural(L.length, 'formation')} à tout le réseau ? Le lieu et les dates ne seront plus modifiables par les formateur·rices.${reste ? `\n\n${plural(reste, 'formation incomplète reste', 'formations incomplètes restent')} en attente.` : ''}`)) changer(L, 'Proposée');
+  });
+  $('#oexp').onclick = () => download(`offre_${s.groupe}_${y}_${IX.today}.csv`, toCSV([['Type', 'Zone', 'Établissement demandeur (FIL)', 'UAI', 'Organisme support', 'Modalité', 'Lieu', 'Lien visio', 'Dates et horaires', 'Dates possibles', 'Heures', 'Liaisons', 'Intitulé', 'Thématique', 'Formateur·rices', 'Souhaits', 'Autres intervenant·es', 'Participant·es', 'État', 'Visible par', 'Lien d’inscription', 'Note'],
+    ...rows().map(x => [FT[x.type]?.label, x.zone, etabNom(x.uai), x.uai, x.organisme || '', x.format || '', lieuTxt(x), x.visio || '', datesTxt(x), fourchette(x), heuresDe(x) || '', liaisonsOf(x).map(k => (LIAISONS.find(l => l[0] === k) || [])[2]).join(', '), x.intitule, x.thematique,
+      nomsFormateurs(x).join(', '), souhaitsDe(x).map(w => fullName(db.trainers[w.formateur])).join(', '), x.intervenants, (x.participants || []).map(id => db.trainers[id] ? fullName(db.trainers[id]) : '').filter(Boolean).join(', '), x.etat, dansOffre(x.type) ? DIFFUSIONS[diffusionDe(x)][1] : '', x.lienInsc || '', x.note])]), 'text/csv;charset=utf-8');
+  draw();
+}
+
+/* ---------- ce que voit le réseau, et l'espace des formateur·rices ---------- */
+const monPlacement = x => Object.values(db.placements).find(w => w.session === x.id && w.formateur === ME.formateur);
+const jAnime = x => !!ME.formateur && (x.formateurs || []).includes(ME.formateur);
+function tableMesFormations(L) {
+  return L.length ? `<table style="margin-top:8px"><thead><tr><th class="nosort">Formation</th><th class="nosort">Dates</th><th class="nosort">Lieu</th><th class="nosort"></th></tr></thead><tbody>${L.sort((a, b) => cmp(a.annee, b.annee) || cmp((a.dates || [])[0]?.date || '9', (b.dates || [])[0]?.date || '9')).map(x => `<tr><td><b>${esc(x.intitule || FT[x.type]?.label || 'Formation')}</b><div class="small muted">${esc([FT[x.type]?.label, ZONE_NOM(x.zone), x.annee].filter(Boolean).join(' · '))}</div></td>
+    <td class="small">${esc(datesTxt(x)) || '<span class="badge b-warn">À fixer</span>'}${x.diffusion === 'Formateurs' && fourchette(x) ? `<div class="muted">${esc(fourchette(x))}</div>` : ''}</td><td class="small">${esc(lieuTxt(x)) || '<span class="badge b-warn">À trouver</span>'}</td>
+    <td style="text-align:right">${x.diffusion === 'Formateurs' ? `<button class="btn small primary" data-fixer="${x.id}">Fixer le lieu et les dates</button>` : `<span class="badge ${SES_CLS[x.etat] || 'b-grey'}">${esc(x.etat)}</span>`}</td></tr>`).join('')}</tbody></table>` : '<div class="muted small" style="margin-top:8px">Aucune pour l’instant.</div>';
+}
+function lierOffreFormateur() {
+  $$('[data-fixer]').forEach(b => b.onclick = () => fixerLieuDates(b.dataset.fixer));
+  $$('[data-placer]').forEach(b => b.onclick = () => modal(`<header><h3>Je souhaite animer cette formation</h3><button class="x" data-close>×</button></header><div class="body"><b>${esc(db.sessions[b.dataset.placer].intitule || 'Formation')}</b>
+      <label class="f" style="margin-top:12px">Message aux co-pilotes (facultatif)<textarea id="plm" rows="2" placeholder="Disponibilités, binôme souhaité…"></textarea></label></div><footer><button class="btn" data-close>Annuler</button><button class="btn primary" id="plok">Me placer</button></footer>`,
+    (bg, close) => { $('#plok', bg).onclick = async e => { e.target.disabled = true; if (await ecrire('placements', uid('pl'), {session: b.dataset.placer, formateur: ME.formateur, message: $('#plm', bg).value.trim(), par: ME.email, date: nowStamp()}, 'Souhait envoyé aux co-pilotes')) close(); else e.target.disabled = false; }; }, true));
+  $$('[data-retirer]').forEach(b => b.onclick = async () => {
+    try { await gapi.applyUserActions([['RemoveRecord', T('placements'), ROWS.placements[b.dataset.retirer]]]); await tirer(true); toast('Souhait retiré'); }
+    catch (e) { uiAlert('Grist n’a pas retiré ce souhait : ' + (e.message || e)); }
+  });
+}
+function fixerLieuDates(id) {
+  const x = db.sessions[id], D = (x.dates || []).map(d => ({...d})), f = fourchette(x);
+  if (!D.length) D.push({date: '', debut: '09:00', fin: '12:00', mode: 'Présentiel'});
+  modal(`<header><div><h3>Lieu et dates</h3><div class="small muted">${esc(x.intitule || 'Formation')}</div></div><button class="x" data-close>×</button></header><div class="body">
+      ${f ? `<div class="note" style="margin-bottom:12px">Dates possibles : <b>${esc(f)}</b>.</div>` : ''}<div id="fxd"></div><button class="btn small" id="fxa" style="margin-top:8px">+ Ajouter une date</button>
+      <div class="form-grid" style="margin-top:14px">${champ('Modalité', `<select id="fxm">${['Présentiel', 'Distanciel', 'Hybride'].map(m => `<option ${m === (x.format || 'Présentiel') ? 'selected' : ''}>${m}</option>`).join('')}</select>`)}</div>
+      <div id="fxl"><label class="f" style="margin-top:12px">Établissement d’accueil${etabPickerHTML('fxu', x.lieuUai)}</label>${`<label class="f" style="margin-top:10px">ou autre lieu<input type="text" id="fxo" value="${esc(x.lieu || '')}" placeholder="Canopé, DSDEN, salle…"></label>`}</div>
+      <label class="f" id="fxv" style="margin-top:10px">Lien visio<input type="url" id="fxw" value="${esc(x.visio || '')}" placeholder="https://…"></label></div>
+    <footer><button class="btn" data-close>Annuler</button><button class="btn primary" id="fxs">Enregistrer</button></footer>`, (bg, close) => {
+    const lireD = () => D.forEach((d, i) => { d.date = $(`[data-xd="${i}"]`, bg).value; d.debut = $(`[data-xb="${i}"]`, bg).value; d.fin = $(`[data-xf="${i}"]`, bg).value; });
+    const draw = () => {
+      $('#fxd', bg).innerHTML = D.map((d, i) => `<div class="row" style="margin-bottom:8px;align-items:flex-end">${champ('Date', `<input type="date" data-xd="${i}" value="${esc(d.date || '')}" min="${esc(x.debutMin || '')}" max="${esc(x.finMax || '')}">`)}${champ('Début', `<input type="time" data-xb="${i}" value="${esc(d.debut || '')}">`)}${champ('Fin', `<input type="time" data-xf="${i}" value="${esc(d.fin || '')}">`)}<button class="btn small danger" data-xx="${i}">Retirer</button></div>`).join('');
+      $$('[data-xx]', bg).forEach(b => b.onclick = () => { lireD(); D.splice(+b.dataset.xx, 1); draw(); });
+    };
+    const mode = () => { const m = $('#fxm', bg).value; $('#fxl', bg).style.display = m === 'Distanciel' ? 'none' : ''; $('#fxv', bg).style.display = m === 'Présentiel' ? 'none' : ''; };
+    draw(); mode(); $('#fxm', bg).onchange = mode;
+    $('#fxa', bg).onclick = () => { lireD(); const d = D.at(-1) || {debut: '09:00', fin: '12:00'}; D.push({date: '', debut: d.debut, fin: d.fin, mode: d.mode}); draw(); };
+    $('#fxs', bg).onclick = async e => {
+      lireD(); const format = $('#fxm', bg).value, dates = D.filter(d => d.date).map(d => ({...d, mode: format === 'Hybride' ? d.mode || 'Présentiel' : format})).sort((a, b) => cmp(a.date + a.debut, b.date + b.debut));
+      if (horsFourchette({...x, dates})) return uiAlert(`Choisissez des dates ${f}.`);
+      if (dates.some(d => d.debut && d.fin && d.fin <= d.debut)) return uiAlert('L’heure de fin doit être après l’heure de début.');
+      const visio = format === 'Présentiel' ? '' : $('#fxw', bg).value.trim();
+      e.target.disabled = true;
+      if (await ecrire('sessions', id, {dates, format, visio, lieuUai: format === 'Distanciel' ? '' : readPick($('#fxu', bg).value), lieu: format === 'Distanciel' ? '' : $('#fxo', bg).value.trim(), updatedAt: nowStamp()}, 'Lieu et dates enregistrés')) close(); else e.target.disabled = false;
+    };
+  }, true);
+}
+function offreReseau() {
+  const y = state.annee, S = Object.values(db.sessions).filter(x => x.etat !== 'Annulée'), forma = aLeProfil('Formateur');
+  const tri = L => L.sort((a, b) => cmp((a.dates || [])[0]?.date || a.debutMin || '9', (b.dates || [])[0]?.date || b.debutMin || '9'));
+  const O = tri(S.filter(x => x.annee === y && !['fil', 'pilotage', 'fdf'].includes(x.type) && diffusionDe(x) === 'Proposée')), F = tri(S.filter(x => x.annee >= y && x.type === 'fdf'));
+  const A = tri(S.filter(x => x.diffusion === 'Formateurs' && aVenir(x) && !jAnime(x))), M = S.filter(x => jAnime(x) && x.diffusion === 'Formateurs');
+  $('#view').innerHTML = titreModule('Offre de formation', forma ? 'Placez-vous sur les formations que vous souhaitez animer, puis fixez le lieu et les dates de celles qui vous sont confiées.' : 'L’inscription se fait dans les applications de l’EAFC.') + (forma ? `
+    ${M.length ? `<div class="card"><h2>Lieu et dates à fixer</h2>${tableMesFormations(M)}</div>` : ''}
+    <div class="card"><h2>Formations à animer</h2>${A.length ? `<table style="margin-top:8px"><thead><tr><th class="nosort">Formation</th><th class="nosort">Dates possibles</th><th class="nosort"></th></tr></thead><tbody>${A.map(x => { const w = monPlacement(x); return `<tr><td><b>${esc(x.intitule || FT[x.type]?.label || 'Formation')}</b><div class="small muted">${esc([FT[x.type]?.label, ZONE_NOM(x.zone), x.annee, +x.nbForm > 1 ? x.nbForm + ' formateur·rices' : ''].filter(Boolean).join(' · '))}</div>${x.besoins ? `<div class="small" style="white-space:pre-line">${esc(x.besoins)}</div>` : ''}</td>
+      <td class="small">${esc(datesTxt(x) || fourchette(x) || 'à préciser')}</td><td style="text-align:right;white-space:nowrap">${w ? `<span class="badge b-ok">Souhait envoyé</span> <button class="btn small" data-retirer="${w.id}">Retirer</button>` : ME.formateur ? `<button class="btn small primary" data-placer="${x.id}">Je souhaite l’animer</button>` : ''}</td></tr>`; }).join('')}</tbody></table>` : '<div class="muted small" style="margin-top:8px">Aucune formation n’attend de formateur·rice pour l’instant.</div>'}</div>
+    ${F.length ? `<div class="card"><h2>Formation des formateurs</h2>${tableSessions(F, '')}</div>` : ''}` : '') + `
+    <div class="card"><h2>Formations proposées en ${esc(y)}</h2>${tableSessions(O, 'Aucune formation proposée pour cette année.')}</div>`;
+  lierOffreFormateur();
+}
 VIEWS.maform = function () {
   const t = db.trainers[ME.formateur];
   if (!t) return $('#view').innerHTML = '<div class="card">Votre accès n’est rattaché à aucune fiche de formateur·rice. Contactez l’équipe académique.</div>';
@@ -3267,7 +3420,8 @@ VIEWS.maform = function () {
   $('#view').innerHTML = titreModule(esc(fullName(t)), esc([t.fonction, etabNom(t.uai) || t.lieu, t.dep].filter(Boolean).join(' · '))) + `
     <div class="card"><h2>Mes coordonnées</h2><div class="form-grid" style="margin-top:10px">${champ('Mél (géré par l’équipe académique)', `<input type="email" value="${esc(t.email)}" disabled>`)}${champ('Téléphone', `<input type="text" id="mt" value="${esc(t.tel)}">`)}${champ('Fonction, discipline', `<input type="text" id="mf2" value="${esc(t.fonction)}">`)}${champ('Lieu d’exercice', `<input type="text" id="ml" value="${esc(t.lieu)}">`)}</div><button class="btn primary" id="mS" style="margin-top:12px">Enregistrer</button></div>
     <div class="card"><h2>Mes engagements ${esc(state.annee)}</h2><p style="margin:8px 0 0">${v ? `${stBadge(v.statut)} ${(v.positions || []).map(posBadge).join(' ')}` : '<span class="muted small">Pas encore d’engagement pour cette année.</span>'}</p></div>
-    <div class="card"><h2>Mes sessions ${esc(state.annee)}</h2>${tableSessions(sessionsOf(t.id, state.annee), 'Aucune session cette année.')}</div>`;
+    <div class="card"><h2>Les formations que j’anime</h2>${tableMesFormations(sessionsOf(t.id).filter(x => x.annee >= state.annee))}</div>`;
+  lierOffreFormateur();
   $('#mS').onclick = () => ecrire('trainers', t.id, {tel: $('#mt').value.trim(), fonction: $('#mf2').value.trim(), lieu: $('#ml').value.trim()}, 'Coordonnées enregistrées');
 };
 
